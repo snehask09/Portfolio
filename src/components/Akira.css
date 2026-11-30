@@ -1,0 +1,916 @@
+
+/* ==================================================
+   AKIRA — DREAMY ANIME PORTFOLIO CHATBOT
+   Consolidated Stylesheet
+================================================== */
+
+.akira-widget {
+  position: fixed !important;
+  right: 28px !important;
+  bottom: 28px !important;
+  z-index: 999999 !important;
+  display: block;
+}
+
+/* ==================================================
+   FLOATING LAUNCHER
+================================================== */
+
+.akira-launcher {
+  position: fixed !important;
+  right: 28px !important;
+  bottom: 28px !important;
+  z-index: 999999 !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 10px !important;
+
+  padding: 14px 22px !important;
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+  border-radius: 50px !important;
+
+  background: linear-gradient(
+    135deg,
+    #e7c7f5,
+    #c69be2,
+    #dcb8ee
+  ) !important;
+
+  color: #321d43 !important;
+  font-family: "DM Sans", sans-serif !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+
+  cursor: pointer !important;
+  overflow: hidden;
+
+  box-shadow:
+    0 0 20px rgba(190, 140, 225, 0.4),
+    0 0 40px rgba(170, 110, 210, 0.18) !important;
+
+  transition: all 0.3s ease !important;
+  animation: akiraFloat 4s ease-in-out infinite;
+}
+
+.akira-launcher::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.45),
+    transparent 80%
+  );
+
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+}
+
+.akira-launcher:hover::before {
+  transform: translateX(120%);
+}
+
+.akira-launcher:hover {
+  transform: translateY(-5px) scale(1.05) !important;
+
+  box-shadow:
+    0 0 25px rgba(210, 170, 240, 0.55),
+    0 0 50px rgba(185, 130, 220, 0.3) !important;
+}
+
+.akira-sparkle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 18px;
+  color: #71478c;
+
+  transition: transform 0.4s ease;
+}
+
+.akira-launcher:hover .akira-sparkle {
+  transform: rotate(25deg) scale(1.2);
+}
+
+@keyframes akiraFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* ==================================================
+   CHAT WINDOW
+================================================== */
+
+.akira-window {
+  position: fixed !important;
+  right: 28px !important;
+  bottom: 95px !important;
+
+  width: 375px !important;
+  height: 550px !important;
+  max-width: calc(100vw - 30px);
+  max-height: calc(100dvh - 120px);
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
+
+  border: 1px solid rgba(225, 190, 243, 0.3) !important;
+  border-radius: 26px !important;
+
+  background: linear-gradient(
+    160deg,
+    #352144,
+    #24152f 55%,
+    #2c1939
+  ) !important;
+
+  color: #f7effa !important;
+
+  box-shadow:
+    0 25px 70px rgba(0, 0, 0, 0.5),
+    0 0 35px rgba(190, 135, 225, 0.14) !important;
+
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+
+  animation: akiraAppear 0.35s ease;
+}
+
+@keyframes akiraAppear {
+  0% {
+    opacity: 0;
+    transform: translateY(25px) scale(0.92);
+    filter: blur(6px);
+  }
+
+  70% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.01);
+    filter: blur(0);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+/* ==================================================
+   HEADER
+================================================== */
+
+.akira-header {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  padding: 18px !important;
+
+  background: linear-gradient(
+    135deg,
+    rgba(215, 174, 239, 0.18),
+    rgba(160, 113, 193, 0.1),
+    rgba(85, 54, 110, 0.08)
+  ) !important;
+
+  border-bottom: 1px solid rgba(225, 190, 243, 0.17) !important;
+}
+
+.akira-header::after {
+  content: "";
+  position: absolute;
+
+  bottom: 0;
+  left: 15%;
+  right: 15%;
+
+  height: 1px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(220, 183, 241, 0.45),
+    transparent
+  );
+}
+
+/* Avatar */
+
+.akira-avatar {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 50% !important;
+
+  background: linear-gradient(
+    135deg,
+    #e9cef6,
+    #c69bdf,
+    #d7b5ea
+  ) !important;
+
+  color: #372045 !important;
+  font-weight: 800 !important;
+  font-size: 18px;
+
+  border: 1px solid rgba(255, 255, 255, 0.4);
+
+  box-shadow:
+    0 0 20px rgba(207, 161, 235, 0.25),
+    inset 0 1px 3px rgba(255, 255, 255, 0.4);
+}
+
+/* Header text */
+
+.akira-header-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.akira-header-info h3 {
+  margin: 0 0 5px !important;
+
+  color: #fff3ff !important;
+  font-size: 17px !important;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+
+.akira-header-info span {
+  color: #cfb4dd !important;
+  font-size: 11px !important;
+}
+
+/* Header buttons */
+
+.akira-reset,
+.akira-close {
+  border: none !important;
+  background: transparent !important;
+
+  color: #d9b7eb !important;
+  cursor: pointer;
+
+  transition: all 0.25s ease;
+}
+
+.akira-reset {
+  font-size: 1.35rem;
+}
+
+.akira-close {
+  font-size: 1.8rem;
+}
+
+.akira-reset:hover,
+.akira-close:hover {
+  color: #ffffff !important;
+  transform: scale(1.1);
+  text-shadow: 0 0 12px rgba(220, 183, 241, 0.6);
+}
+
+/* ==================================================
+   MESSAGE AREA
+================================================== */
+
+.akira-messages {
+  flex: 1;
+  min-height: 0;
+
+  overflow-y: auto;
+
+  padding: 18px !important;
+
+  display: flex;
+  flex-direction: column;
+  gap: 15px !important;
+
+  scrollbar-width: thin;
+  scrollbar-color: rgba(191, 145, 220, 0.45) transparent;
+}
+
+/* Scrollbar */
+
+.akira-messages::-webkit-scrollbar {
+  width: 5px;
+}
+
+.akira-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.akira-messages::-webkit-scrollbar-thumb {
+  background: rgba(191, 145, 220, 0.4);
+  border-radius: 10px;
+}
+
+/* Welcome label */
+
+.akira-welcome-label {
+  text-align: center;
+
+  font-size: 10px !important;
+  letter-spacing: 2px !important;
+
+  color: #c3a4d2 !important;
+  padding: 4px 0;
+}
+
+/* ==================================================
+   CHAT BUBBLES
+================================================== */
+
+.akira-message {
+  max-width: 86% !important;
+
+  padding: 13px 15px !important;
+
+  border-radius: 18px !important;
+
+  font-size: 13px !important;
+  line-height: 1.75 !important;
+
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12);
+}
+
+/* Akira */
+
+.akira-bot-message {
+  align-self: flex-start;
+
+  background: linear-gradient(
+    145deg,
+    rgba(112, 82, 131, 0.42),
+    rgba(78, 54, 96, 0.55)
+  ) !important;
+
+  color: #f4eafa !important;
+
+  border: 1px solid rgba(220, 183, 241, 0.18) !important;
+  border-bottom-left-radius: 6px !important;
+}
+
+/* User */
+
+.akira-user-message {
+  align-self: flex-end;
+
+  background: linear-gradient(
+    135deg,
+    #e0bced,
+    #c99ee0,
+    #d6afe8
+  ) !important;
+
+  color: #321d43 !important;
+
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  border-bottom-right-radius: 6px !important;
+
+  box-shadow:
+    0 5px 20px rgba(190, 135, 220, 0.2) !important;
+}
+
+/* ==================================================
+   SUGGESTED QUESTIONS
+================================================== */
+
+.akira-suggestions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  gap: 9px !important;
+}
+
+.akira-suggestions button {
+  padding: 10px 14px !important;
+
+  border: 1px solid rgba(213, 174, 234, 0.36) !important;
+  border-radius: 30px !important;
+
+  background: rgba(194, 150, 221, 0.05) !important;
+
+  color: #e7d4f0 !important;
+
+  font-family: inherit !important;
+  font-size: 12px !important;
+
+  cursor: pointer;
+
+  transition: all 0.25s ease !important;
+}
+
+.akira-suggestions button:hover {
+  background: rgba(199, 155, 228, 0.16) !important;
+  border-color: #d7b4ec !important;
+
+  transform: translateX(4px);
+
+  box-shadow: 0 0 18px rgba(185, 135, 220, 0.12);
+}
+
+/* ==================================================
+   TYPING INDICATOR
+================================================== */
+
+.akira-typing {
+  align-self: flex-start;
+
+  display: flex;
+  gap: 5px;
+
+  padding: 12px 15px !important;
+
+  border-radius: 20px !important;
+
+  background: rgba(108, 77, 125, 0.45) !important;
+  border: 1px solid rgba(215, 177, 238, 0.14);
+}
+
+.akira-typing span {
+  width: 6px;
+  height: 6px;
+
+  border-radius: 50%;
+
+  background: #dfbced !important;
+
+  animation: akiraTyping 0.8s infinite alternate;
+}
+
+.akira-typing span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.akira-typing span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes akiraTyping {
+  to {
+    opacity: 0.25;
+    transform: translateY(-4px);
+  }
+}
+
+/* ==================================================
+   INPUT DOCK
+================================================== */
+
+.akira-input-area {
+  display: flex;
+  align-items: center;
+  gap: 10px !important;
+
+  padding: 14px 15px !important;
+
+  background: rgba(20, 12, 29, 0.35);
+
+  border-top: 1px solid rgba(220, 183, 241, 0.16) !important;
+}
+
+/* Text input */
+
+.akira-input-area input {
+  flex: 1;
+  min-width: 0;
+
+  height: 46px;
+
+  padding: 12px 15px !important;
+
+  border: 1px solid rgba(213, 174, 234, 0.22) !important;
+  border-radius: 17px !important;
+
+  outline: none !important;
+
+  background: rgba(205, 164, 231, 0.07) !important;
+
+  color: #f8effa !important;
+
+  font-family: inherit !important;
+  font-size: 13px !important;
+
+  transition: all 0.3s ease;
+}
+
+.akira-input-area input::placeholder {
+  color: #bba2cc !important;
+}
+
+.akira-input-area input:focus {
+  border-color: rgba(220, 183, 241, 0.65) !important;
+
+  box-shadow:
+    0 0 0 3px rgba(200, 150, 225, 0.08),
+    0 0 18px rgba(190, 135, 220, 0.12);
+}
+
+/* Send button */
+
+.akira-input-area button {
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px;
+
+  display: grid;
+  place-items: center;
+
+  border: none !important;
+  border-radius: 16px !important;
+
+  background: linear-gradient(
+    135deg,
+    #711a91,
+    #c295dc
+  ) !important;
+
+  color: #372045 !important;
+
+  font-size: 1.1rem !important;
+
+  cursor: pointer;
+
+  box-shadow: 0 0 18px rgba(190, 135, 220, 0.2);
+
+  transition: all 0.3s ease !important;
+}
+
+.akira-input-area button:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.04);
+
+  box-shadow: 0 0 25px rgba(190, 135, 220, 0.4);
+}
+
+.akira-input-area button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ==================================================
+   FOOTER
+================================================== */
+
+.akira-footer {
+  padding: 0 10px 13px !important;
+
+  text-align: center;
+
+  font-size: 9px !important;
+  letter-spacing: 1.5px !important;
+
+  color: #bba4ca !important;
+}
+
+/* ==================================================
+   MOBILE — AKIRA
+================================================== */
+
+@media (max-width: 480px) {
+
+  /* Launcher */
+  .akira-widget {
+    right: 12px !important;
+    bottom: 12px !important;
+  }
+
+  .akira-launcher {
+    right: 18px !important;
+    bottom: 18px !important;
+    padding: 12px 18px !important;
+    font-size: 13px !important;
+  }
+
+  /* Chat window */
+  .akira-window {
+    position: fixed !important;
+
+    top: env(safe-area-inset-top, 0px) !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+
+    width: 100vw !important;
+    height: 100dvh !important;
+    max-width: none !important;
+    max-height: 100dvh !important;
+
+    border-radius: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* Header */
+  .akira-header {
+    flex-shrink: 0 !important;
+    padding: 14px 16px !important;
+    padding-top: max(14px, env(safe-area-inset-top)) !important;
+  }
+
+  /* Messages */
+  .akira-messages {
+    flex: 1 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    padding: 16px !important;
+  }
+
+  .akira-message {
+    font-size: 14px !important;
+    max-width: 88% !important;
+  }
+
+  /* Suggestions */
+  .akira-suggestions {
+    max-width: 100% !important;
+  }
+
+  /* Input area */
+  .akira-input-area {
+    flex-shrink: 0 !important;
+    padding: 12px 14px !important;
+    padding-bottom: max(12px, env(safe-area-inset-bottom)) !important;
+  }
+
+  .akira-input-area input {
+    font-size: 16px !important;
+  }
+
+  /* Footer */
+  .akira-footer {
+    flex-shrink: 0 !important;
+    padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+  }
+}
+/* ==================================================
+   ACCESSIBILITY
+================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  .akira-launcher,
+  .akira-typing span,
+  .akira-window {
+    animation: none !important;
+  }
+
+  .akira-launcher,
+  .akira-window button {
+    transition: none !important;
+  }
+}
+
+/* =========================================
+   AKIRA — AVATAR MAGIC
+========================================= */
+
+.akira-avatar {
+  position: relative;
+  overflow: visible !important;
+  animation: akiraAvatarGlow 3s ease-in-out infinite;
+}
+
+.akira-avatar::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+
+  border-radius: 50%;
+  border: 1px solid rgba(220, 183, 241, 0.35);
+
+  animation: akiraHalo 3s ease-in-out infinite;
+}
+
+.akira-avatar::after {
+  content: "✦";
+  position: absolute;
+
+  top: -7px;
+  right: -5px;
+
+  color: #f0d8ff;
+  font-size: 12px;
+
+  animation: akiraStar 2.5s ease-in-out infinite;
+}
+
+@keyframes akiraAvatarGlow {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(205, 160, 235, 0.2);
+  }
+
+  50% {
+    box-shadow: 0 0 28px rgba(215, 175, 245, 0.5);
+  }
+}
+
+@keyframes akiraHalo {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes akiraStar {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 0.65;
+  }
+
+  50% {
+    transform: rotate(20deg) scale(1.25);
+    opacity: 1;
+  }
+}
+
+/* AKIRA — MESSAGE ENTRANCE MAGIC ✨ */
+.akira-message {
+  animation: akiraMessageAppear 0.45s ease-out both;
+}
+
+@keyframes akiraMessageAppear {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* A little extra magic for Akira's replies */
+.akira-bot-message {
+  animation: akiraMessageAppear 0.55s ease-out both;
+}
+
+/* AKIRA — REACTIVE AVATAR ✨ */
+
+/* Idle state */
+.akira-avatar-idle {
+  animation: akiraIdle 3s ease-in-out infinite;
+}
+
+/* Thinking state */
+.akira-avatar-thinking {
+  animation: akiraThinkingAvatar 0.8s ease-in-out infinite;
+  background: linear-gradient(135deg, #e8c7ff, #b88be0) !important;
+  color: #5b326f !important;
+}
+
+/* Idle floating */
+@keyframes akiraIdle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* Thinking pulse */
+@keyframes akiraThinkingAvatar {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 12px rgba(210, 170, 245, 0.3);
+  }
+  50% {
+    transform: scale(1.08);
+    box-shadow: 0 0 30px rgba(210, 170, 245, 0.8);
+  }
+}
+
+/* AKIRA — ANIME AVATAR */
+.akira-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+
+/* AKIRA — LIVE STATUS ✨ */
+.akira-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  margin-top: 6px;
+  letter-spacing: 0.5px;
+  transition: all 0.3s ease;
+}
+
+.akira-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* Online */
+.akira-status.online {
+  color: #a8e6c1;
+}
+
+.akira-status.online .akira-status-dot {
+  background: #79e5a6;
+  box-shadow: 0 0 8px rgba(121, 229, 166, 0.7);
+  animation: akiraOnlinePulse 2s infinite;
+}
+
+/* Thinking */
+.akira-status.thinking {
+  color: #dfb9f5;
+}
+
+.akira-status.thinking .akira-status-dot {
+  background: #d9a5f5;
+  box-shadow: 0 0 10px rgba(217, 165, 245, 0.8);
+  animation: akiraThinkingPulse 0.8s infinite;
+}
+
+@keyframes akiraOnlinePulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes akiraThinkingPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.5);
+    opacity: 1;
+  }
+}
+
+/* AKIRA — TIGHTER HEADER SPACING */
+.akira-header-info {
+  gap: 3px !important;
+}
+
+.akira-header-info h3 {
+  margin-bottom: 5px !important;
+}
+
+.akira-header-info > span {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.akira-status {
+  margin-top: 2px !important;
+  line-height: 1 !important;
+}
+/* AKIRA — TIGHTER HEADER SPACING */
+.akira-header-info {
+  gap: 5px !important;
+}
+
+.akira-header-info h3 {
+  margin-bottom: -6px !important;
+}
+
+.akira-header-info > span {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.akira-status {
+  margin-top: 2px !important;
+  line-height: 1 !important;
+}
