@@ -2,19 +2,21 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import "./AnimeCursor.css";
 
-const TRAIL_POOL_SIZE = 12;
+const TRAIL_POOL_SIZE = 10;
 const BURST_POOL_SIZE = 6;
 const AKIRA_SPARK_POOL_SIZE = 4;
 
-const TRAIL_DISTANCE_SQ = 36 * 36;
-const TRAIL_INTERVAL_MS = 68;
+const TRAIL_DISTANCE_SQ = 38 * 38;
+const TRAIL_INTERVAL_MS = 64;
+const HALO_SNAP_EPSILON = 0.2;
 
 const TRAIL_COLORS = ["#d8b4f8", "#f3b8d9", "#e9ddff", "#d4b4e6"];
 const BURST_COLORS = ["#f6e7ff", "#f3b8d9", "#d8b4f8"];
 
 const TEXT_INPUT_SELECTOR =
   'input, textarea, select, [contenteditable="true"]';
-const AKIRA_LAUNCHER_SELECTOR = ".akira-launcher";
+const AKIRA_LAUNCHER_SELECTOR =
+  ".akira-companion, .akira-companion-trigger, .akira-greeting-bubble, .akira-launcher";
 const SKILL_CHIP_SELECTOR =
   ".constellation-skill-card, .constellation-sat-node, .constellation-node, .constellation-tab, .constellation-core, .skill-tab, .skill-chip";
 const BUTTON_LIKE_LINK_SELECTOR =
@@ -26,6 +28,17 @@ const LINK_SELECTOR = "a[href]";
 const CARD_SELECTOR =
   ".project-card, .ed-plate, .deck-card, .journey-card";
 
+// Prevent duplicate cursor listeners/loops if mounted more than once
+let activeCursorOwner = null;
+
+function cancelElementAnimations(el) {
+  if (!el || typeof el.getAnimations !== "function") return;
+  const animations = el.getAnimations();
+  for (let i = 0; i < animations.length; i += 1) {
+    animations[i].cancel();
+  }
+}
+
 export default function AnimeCursor() {
   const starRef = useRef(null);
   const haloRef = useRef(null);
@@ -35,6 +48,8 @@ export default function AnimeCursor() {
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
+
+    const ownerToken = Symbol("anime-cursor");
 
     const finePointerQuery = window.matchMedia(
       "(hover: hover) and (pointer: fine)"
@@ -51,15 +66,15 @@ export default function AnimeCursor() {
     let isPressed = false;
     let hoverMode = "default";
 
+    let renderedVisible = false;
+    let renderedPressed = false;
+    let renderedMode = "default";
+    let lastTarget = null;
+
     let pointerX = -100;
     let pointerY = -100;
-    let starX = -100;
-    let starY = -100;
     let haloX = -100;
     let haloY = -100;
-
-    let lastStarRenderedX = -999;
-    let lastStarRenderedY = -999;
     let lastHaloRenderedX = -999;
     let lastHaloRenderedY = -999;
 
@@ -73,88 +88,181 @@ export default function AnimeCursor() {
       const haloEl = haloRef.current;
       if (!starEl || !haloEl) return;
 
-      starEl.dataset.mode = hoverMode;
-      haloEl.dataset.mode = hoverMode;
-      starEl.dataset.pressed = isPressed ? "true" : "false";
-      haloEl.dataset.pressed = isPressed ? "true" : "false";
-      starEl.dataset.visible = visible ? "true" : "false";
-      haloEl.dataset.visible = visible ? "true" : "false";
+      if (hoverMode !== renderedMode) {
+        renderedMode = hoverMode;
+        starEl.dataset.mode = hoverMode;
+        haloEl.dataset.mode = hoverMode;
+      }
+
+      if (isPressed !== renderedPressed) {
+        renderedPressed = isPressed;
+        const pressedValue = isPressed ? "true" : "false";
+        starEl.dataset.pressed = pressedValue;
+        haloEl.dataset.pressed = pressedValue;
+      }
+
+      if (visible !== renderedVisible) {
+        renderedVisible = visible;
+        const visibleValue = visible ? "true" : "false";
+        starEl.dataset.visible = visibleValue;
+        haloEl.dataset.visible = visibleValue;
+      }
     };
 
-    const resetParticle = (el) => {
-      if (!el) return;
-      el.classList.remove("is-active");
+    const stopHaloLoop = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      lastFrameTime = 0;
     };
 
+    const renderHaloFrame = (now) => {
+      rafId = 0;
+      if (!active || !visible) {
+        lastFrameTime = 0;
+        return;
+      }
+
+      const dt = lastFrameTime
+        ? Math.min((now - lastFrameTime) / 1000, 0.05)
+        : 0.016;
+      lastFrameTime = now;
+
+      // Responsive soft trail for the outer halo (snappier than before, zero lag feel)
+      const haloEase = 1 - Math.exp(-24 * dt);
+      const dx = pointerX - haloX;
+      const dy = pointerY - haloY;
+
+      if (Math.abs(dx) <= HALO_SNAP_EPSILON && Math.abs(dy) <= HALO_SNAP_EPSILON) {
+        haloX = pointerX;
+        haloY = pointerY;
+      } else {
+        haloX += dx * haloEase;
+        haloY += dy * haloEase;
+      }
+
+      const haloEl = haloRef.current;
+      if (
+        haloEl &&
+        (Math.abs(haloX - lastHaloRenderedX) > 0.08 ||
+          Math.abs(haloY - lastHaloRenderedY) > 0.08)
+      ) {
+        lastHaloRenderedX = haloX;
+        lastHaloRenderedY = haloY;
+        haloEl.style.transform = `translate3d(${haloX.toFixed(1)}px, ${haloY.toFixed(1)}px, 0)`;
+      }
+
+      // Only continue animating while halo is still catching up to pointer
+      if (haloX !== pointerX || haloY !== pointerY) {
+        rafId = window.requestAnimationFrame(renderHaloFrame);
+      } else {
+        lastFrameTime = 0;
+      }
+    };
+
+    const scheduleHaloLoop = () => {
+      if (!active || rafId) return;
+      rafId = window.requestAnimationFrame(renderHaloFrame);
+    };
+
+    // Compositor-only WAAPI particles (zero forced reflows / zero offsetWidth thrashing)
     const spawnTrailSparkle = (x, y) => {
       const el = trailRefs.current[trailIndex];
       trailIndex = (trailIndex + 1) % TRAIL_POOL_SIZE;
-      if (!el) return;
+      if (!el || typeof el.animate !== "function") return;
 
-      const offsetX = (Math.random() - 0.5) * 14;
-      const offsetY = (Math.random() - 0.5) * 14;
-      const driftX = (Math.random() - 0.5) * 12;
-      const driftY = 6 + Math.random() * 10;
+      const startX = x + (Math.random() - 0.5) * 14;
+      const startY = y + (Math.random() - 0.5) * 14;
+      const endX = startX + (Math.random() - 0.5) * 12;
+      const endY = startY + 6 + Math.random() * 10;
       const sizeScale = 0.62 + Math.random() * 0.52;
       const color =
         TRAIL_COLORS[Math.floor(Math.random() * TRAIL_COLORS.length)];
 
-      el.style.setProperty("--sx", `${(x + offsetX).toFixed(1)}px`);
-      el.style.setProperty("--sy", `${(y + offsetY).toFixed(1)}px`);
-      el.style.setProperty("--tx", `${driftX.toFixed(1)}px`);
-      el.style.setProperty("--ty", `${driftY.toFixed(1)}px`);
-      el.style.setProperty("--scale", sizeScale.toFixed(2));
-      el.style.setProperty("--spark-color", color);
-
-      el.classList.remove("is-active");
-      void el.offsetWidth;
-      el.classList.add("is-active");
+      el.style.color = color;
+      cancelElementAnimations(el);
+      el.animate(
+        [
+          {
+            opacity: 0.78,
+            transform: `translate3d(${startX.toFixed(1)}px, ${startY.toFixed(1)}px, 0) translate(-50%, -50%) scale(${sizeScale.toFixed(2)}) rotate(0deg)`,
+          },
+          {
+            opacity: 0,
+            transform: `translate3d(${endX.toFixed(1)}px, ${endY.toFixed(1)}px, 0) translate(-50%, -50%) scale(0.18) rotate(50deg)`,
+          },
+        ],
+        {
+          duration: 520,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          fill: "none",
+        }
+      );
     };
 
     const spawnClickBurst = (x, y) => {
       for (let i = 0; i < BURST_POOL_SIZE; i += 1) {
         const el = burstRefs.current[i];
-        if (!el) continue;
+        if (!el || typeof el.animate !== "function") continue;
 
         const baseAngle = (Math.PI * 2 * i) / BURST_POOL_SIZE;
         const angle = baseAngle + (Math.random() - 0.5) * 0.32;
         const distance = 18 + Math.random() * 15;
-        const dx = Math.cos(angle) * distance;
-        const dy = Math.sin(angle) * distance;
+        const endX = x + Math.cos(angle) * distance;
+        const endY = y + Math.sin(angle) * distance;
         const scale = 0.68 + Math.random() * 0.4;
-        const color = BURST_COLORS[i % BURST_COLORS.length];
 
-        el.style.setProperty("--bx", `${x.toFixed(1)}px`);
-        el.style.setProperty("--by", `${y.toFixed(1)}px`);
-        el.style.setProperty("--dx", `${dx.toFixed(1)}px`);
-        el.style.setProperty("--dy", `${dy.toFixed(1)}px`);
-        el.style.setProperty("--bscale", scale.toFixed(2));
-        el.style.setProperty("--burst-color", color);
-
-        el.classList.remove("is-active");
-        void el.offsetWidth;
-        el.classList.add("is-active");
+        el.style.color = BURST_COLORS[i % BURST_COLORS.length];
+        cancelElementAnimations(el);
+        el.animate(
+          [
+            {
+              opacity: 0.92,
+              transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(2)}) rotate(0deg)`,
+            },
+            {
+              opacity: 0,
+              transform: `translate3d(${endX.toFixed(1)}px, ${endY.toFixed(1)}px, 0) translate(-50%, -50%) scale(0.16) rotate(95deg)`,
+            },
+          ],
+          {
+            duration: 400,
+            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+            fill: "none",
+          }
+        );
       }
     };
 
     const spawnAkiraReaction = (x, y) => {
       for (let i = 0; i < AKIRA_SPARK_POOL_SIZE; i += 1) {
         const el = akiraSparkRefs.current[i];
-        if (!el) continue;
+        if (!el || typeof el.animate !== "function") continue;
 
         const angle = (Math.PI * 2 * i) / AKIRA_SPARK_POOL_SIZE + 0.4;
         const distance = 14 + Math.random() * 10;
-        const dx = Math.cos(angle) * distance;
-        const dy = Math.sin(angle) * distance - 4;
+        const endX = x + Math.cos(angle) * distance;
+        const endY = y + Math.sin(angle) * distance - 4;
 
-        el.style.setProperty("--ax", `${x.toFixed(1)}px`);
-        el.style.setProperty("--ay", `${y.toFixed(1)}px`);
-        el.style.setProperty("--adx", `${dx.toFixed(1)}px`);
-        el.style.setProperty("--ady", `${dy.toFixed(1)}px`);
-
-        el.classList.remove("is-active");
-        void el.offsetWidth;
-        el.classList.add("is-active");
+        cancelElementAnimations(el);
+        el.animate(
+          [
+            {
+              opacity: 0.9,
+              transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) scale(0.65) rotate(0deg)`,
+            },
+            {
+              opacity: 0,
+              transform: `translate3d(${endX.toFixed(1)}px, ${endY.toFixed(1)}px, 0) translate(-50%, -50%) scale(0.2) rotate(70deg)`,
+            },
+          ],
+          {
+            duration: 460,
+            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+            fill: "none",
+          }
+        );
       }
     };
 
@@ -181,22 +289,37 @@ export default function AnimeCursor() {
       pointerX = event.clientX;
       pointerY = event.clientY;
 
-      if (!visible) {
-        visible = true;
-        starX = pointerX;
-        starY = pointerY;
-        haloX = pointerX;
-        haloY = pointerY;
-        lastTrailX = pointerX;
-        lastTrailY = pointerY;
+      // Instant 1:1 GPU transform update for the primary lavender star
+      const starEl = starRef.current;
+      if (starEl) {
+        starEl.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0)`;
       }
 
-      const nextMode = resolveHoverMode(event.target);
-      if (nextMode !== hoverMode) {
-        const enteringAkira = nextMode === "akira" && hoverMode !== "akira";
-        hoverMode = nextMode;
-        if (enteringAkira) {
-          spawnAkiraReaction(pointerX, pointerY);
+      if (!visible) {
+        visible = true;
+        haloX = pointerX;
+        haloY = pointerY;
+        lastHaloRenderedX = pointerX;
+        lastHaloRenderedY = pointerY;
+        lastTrailX = pointerX;
+        lastTrailY = pointerY;
+        if (haloRef.current) {
+          haloRef.current.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0)`;
+        }
+      } else {
+        scheduleHaloLoop();
+      }
+
+      // Only re-query DOM selectors when hovering a different element
+      if (event.target !== lastTarget) {
+        lastTarget = event.target;
+        const nextMode = resolveHoverMode(event.target);
+        if (nextMode !== hoverMode) {
+          const enteringAkira = nextMode === "akira" && hoverMode !== "akira";
+          hoverMode = nextMode;
+          if (enteringAkira) {
+            spawnAkiraReaction(pointerX, pointerY);
+          }
         }
       }
 
@@ -227,11 +350,18 @@ export default function AnimeCursor() {
         return;
       }
 
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+
+      if (starRef.current) {
+        starRef.current.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0)`;
+      }
+
       isPressed = true;
       syncDataset();
 
       if (hoverMode !== "text") {
-        spawnClickBurst(event.clientX, event.clientY);
+        spawnClickBurst(pointerX, pointerY);
       }
     };
 
@@ -245,57 +375,16 @@ export default function AnimeCursor() {
       visible = false;
       isPressed = false;
       hoverMode = "default";
+      lastTarget = null;
+      stopHaloLoop();
       syncDataset();
-    };
-
-    const renderLoop = (now) => {
-      if (!active) return;
-
-      const dt = lastFrameTime
-        ? Math.min((now - lastFrameTime) / 1000, 0.05)
-        : 0.016;
-      lastFrameTime = now;
-
-      // Crisp near-instant star tracking + soft trailing circular glow
-      const starEase = 1 - Math.exp(-36 * dt);
-      const haloEase = 1 - Math.exp(-11 * dt);
-
-      starX += (pointerX - starX) * starEase;
-      starY += (pointerY - starY) * starEase;
-      haloX += (pointerX - haloX) * haloEase;
-      haloY += (pointerY - haloY) * haloEase;
-
-      if (
-        starRef.current &&
-        (Math.abs(starX - lastStarRenderedX) > 0.04 ||
-          Math.abs(starY - lastStarRenderedY) > 0.04)
-      ) {
-        lastStarRenderedX = starX;
-        lastStarRenderedY = starY;
-        starRef.current.style.transform = `translate3d(${starX.toFixed(
-          2
-        )}px, ${starY.toFixed(2)}px, 0)`;
-      }
-
-      if (
-        haloRef.current &&
-        (Math.abs(haloX - lastHaloRenderedX) > 0.04 ||
-          Math.abs(haloY - lastHaloRenderedY) > 0.04)
-      ) {
-        lastHaloRenderedX = haloX;
-        lastHaloRenderedY = haloY;
-        haloRef.current.style.transform = `translate3d(${haloX.toFixed(
-          2
-        )}px, ${haloY.toFixed(2)}px, 0)`;
-      }
-
-      rafId = window.requestAnimationFrame(renderLoop);
     };
 
     const enable = () => {
       if (active) return;
+      if (activeCursorOwner && activeCursorOwner !== ownerToken) return;
+      activeCursorOwner = ownerToken;
       active = true;
-      lastFrameTime = 0;
       document.documentElement.classList.add("has-anime-cursor");
       window.addEventListener("pointermove", handlePointerMove, {
         passive: true,
@@ -311,29 +400,29 @@ export default function AnimeCursor() {
       });
       document.addEventListener("mouseleave", handlePointerLeave);
       window.addEventListener("blur", handlePointerLeave);
-      rafId = window.requestAnimationFrame(renderLoop);
     };
 
     const disable = () => {
       if (!active) return;
       active = false;
+      if (activeCursorOwner === ownerToken) {
+        activeCursorOwner = null;
+      }
       visible = false;
       isPressed = false;
       hoverMode = "default";
+      lastTarget = null;
+      stopHaloLoop();
       syncDataset();
-      trailRefs.current.forEach(resetParticle);
-      burstRefs.current.forEach(resetParticle);
-      akiraSparkRefs.current.forEach(resetParticle);
+      trailRefs.current.forEach(cancelElementAnimations);
+      burstRefs.current.forEach(cancelElementAnimations);
+      akiraSparkRefs.current.forEach(cancelElementAnimations);
       document.documentElement.classList.remove("has-anime-cursor");
       window.removeEventListener("pointermove", handlePointerMove, true);
       window.removeEventListener("pointerdown", handlePointerDown, true);
       window.removeEventListener("pointerup", handlePointerUp, true);
       document.removeEventListener("mouseleave", handlePointerLeave);
       window.removeEventListener("blur", handlePointerLeave);
-      if (rafId) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
-      }
     };
 
     const syncEligibility = () => {
@@ -359,7 +448,7 @@ export default function AnimeCursor() {
 
   return createPortal(
     <div className="anime-cursor-layer" aria-hidden="true">
-      {/* Delayed Trailing Circular Glow */}
+      {/* Responsive Trailing Circular Glow */}
       <div
         ref={haloRef}
         className="anime-cursor-halo"
@@ -418,7 +507,7 @@ export default function AnimeCursor() {
           />
         </svg>
 
-        {/* Special Companion Twinkles for Akira Launcher Hover */}
+        {/* Special Companion Twinkles for Akira Hover */}
         <span className="anime-cursor-akira-glint anime-cursor-akira-glint--a">
           ✦
         </span>
@@ -437,9 +526,6 @@ export default function AnimeCursor() {
           className={`anime-cursor-sparkle ${
             index % 3 === 0 ? "anime-cursor-sparkle--dot" : ""
           }`}
-          onAnimationEnd={(event) =>
-            event.currentTarget.classList.remove("is-active")
-          }
         >
           {index % 3 === 0 ? "•" : "✦"}
         </span>
@@ -453,15 +539,12 @@ export default function AnimeCursor() {
             burstRefs.current[index] = node;
           }}
           className="anime-cursor-burst"
-          onAnimationEnd={(event) =>
-            event.currentTarget.classList.remove("is-active")
-          }
         >
           {index % 2 === 0 ? "✦" : "✧"}
         </span>
       ))}
 
-      {/* Special Akira Launcher Sparkle Reaction Pool */}
+      {/* Special Akira Companion Sparkle Reaction Pool */}
       {Array.from({ length: AKIRA_SPARK_POOL_SIZE }).map((_, index) => (
         <span
           key={`akira-${index}`}
@@ -469,9 +552,6 @@ export default function AnimeCursor() {
             akiraSparkRefs.current[index] = node;
           }}
           className="anime-cursor-akira-burst"
-          onAnimationEnd={(event) =>
-            event.currentTarget.classList.remove("is-active")
-          }
         >
           ✦
         </span>

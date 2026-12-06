@@ -1,6 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import AkiraMarkdown from "./AkiraMarkdown";
 import "./Akira.css";
 
 // Local development URL.
@@ -300,7 +301,11 @@ useEffect(() => {
                     : "akira-bot-message"
                 }`}
               >
-                {item.content}
+                {item.role === "assistant" ? (
+                  <AkiraMarkdown content={item.content} />
+                ) : (
+                  item.content
+                )}
               </div>
             ))}
 
