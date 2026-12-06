@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "./Akira.css";
 
 // Local development URL.
@@ -33,8 +34,45 @@ export default function Akira() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState([welcomeMessage]);
+  const [isGreetingProminent, setIsGreetingProminent] = useState(true);
+  const [isCompanionActive, setIsCompanionActive] = useState(false);
+  const [isScrolling, setIsScrolling] = useState(false);
 
   const endRef = useRef(null);
+
+  // Soften the initial greeting bubble after visitors have settled in
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setIsGreetingProminent(false);
+    }, 5500);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Keep the companion calm and unobtrusive while the visitor is actively scrolling
+  useEffect(() => {
+    if (isOpen) return undefined;
+
+    let scrollTimeoutId = 0;
+
+    const handleScroll = () => {
+      setIsScrolling(true);
+      if (scrollTimeoutId) {
+        window.clearTimeout(scrollTimeoutId);
+      }
+      scrollTimeoutId = window.setTimeout(() => {
+        setIsScrolling(false);
+      }, 420);
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (scrollTimeoutId) {
+        window.clearTimeout(scrollTimeoutId);
+      }
+    };
+  }, [isOpen]);
 
  // Scroll to the newest message only when chat content changes
 useEffect(() => {
@@ -44,7 +82,13 @@ useEffect(() => {
     behavior: "smooth",
     block: "nearest",
   });
-}, [messages, loading]);
+}, [messages, loading, isOpen]);
+
+  function openChat() {
+    setIsOpen(true);
+    setIsCompanionActive(false);
+    setIsScrolling(false);
+  }
 
   // Send message to Akira
   async function sendMessage(text = input) {
@@ -54,6 +98,7 @@ useEffect(() => {
 
     const history = messages
       .slice(1)
+      .slice(-12)
       .map((item) => ({
         role: item.role,
         content: item.content,
@@ -82,9 +127,18 @@ useEffect(() => {
         }),
       });
 
-      const data = await response.json();
+      const rawText = await response.text();
+      let data = {};
 
-      if (!response.ok) {
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          data = {};
+        }
+      }
+
+      if (!response.ok || typeof data.reply !== "string") {
         throw new Error(
           data.error || "Unable to connect to Akira."
         );
@@ -100,12 +154,18 @@ useEffect(() => {
     } catch (error) {
       console.error("Akira error:", error);
 
+      const fallbackMessage =
+        error instanceof Error &&
+        error.message &&
+        error.message !== "Failed to fetch"
+          ? error.message
+          : "Oops! I couldn't connect right now. Please try again in a moment. 💜";
+
       setMessages((previous) => [
         ...previous,
         {
           role: "assistant",
-          content:
-            "Oops! I couldn't connect right now. Please try again in a moment. 💜",
+          content: fallbackMessage,
         },
       ]);
     } finally {
@@ -125,19 +185,57 @@ useEffect(() => {
     setInput("");
   }
 
-  return (
+  const widget = (
     <div className="akira-widget">
 
       {!isOpen && (
-        <button
-          className="akira-launcher"
-          onClick={() => setIsOpen(true)}
-          aria-label="Open Akira assistant"
-          type="button"
+        <div
+          className={`akira-companion ${
+            isGreetingProminent || isCompanionActive
+              ? "is-greeting-visible"
+              : "is-greeting-subtle"
+          } ${isScrolling && !isCompanionActive ? "is-scrolling" : ""}`}
+          onMouseEnter={() => setIsCompanionActive(true)}
+          onMouseLeave={() => setIsCompanionActive(false)}
+          onFocus={() => setIsCompanionActive(true)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setIsCompanionActive(false);
+            }
+          }}
         >
-          <span className="akira-sparkle">✦</span>
-          <span>Ask Akira</span>
-        </button>
+          <button
+            type="button"
+            className="akira-greeting-bubble"
+            onClick={openChat}
+            aria-label="Open Akira chat — Hi, let's talk"
+          >
+            <span className="akira-greeting-text">
+              Hi, let&apos;s talk{" "}
+              <span className="akira-greeting-heart" aria-hidden="true">
+                ♡
+              </span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="akira-companion-trigger"
+            onClick={openChat}
+            aria-label="Open Akira assistant"
+          >
+            <span className="akira-companion-aura" aria-hidden="true" />
+            <span className="akira-companion-star" aria-hidden="true">
+              ✦
+            </span>
+            <img
+              src="/images/akira-avatar.png"
+              alt="Akira floating anime companion"
+              className="akira-companion-img"
+              draggable="false"
+            />
+          </button>
+        </div>
       )}
 
       {isOpen && (
@@ -270,4 +368,10 @@ useEffect(() => {
       )}
     </div>
   );
+
+  if (typeof document === "undefined") {
+    return widget;
+  }
+
+  return createPortal(widget, document.body);
 }
