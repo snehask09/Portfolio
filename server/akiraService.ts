@@ -8,6 +8,8 @@ const DEFAULT_BASE_DELAY_MS = 750;
 const DEFAULT_MAX_JITTER_MS = 400;
 const DEFAULT_MAX_RETRY_DELAY_MS = 8_000;
 const DEFAULT_TOTAL_TIMEOUT_MS = 25_000;
+const DEFAULT_STREAM_TOTAL_TIMEOUT_MS = 60_000;
+const DEFAULT_STREAM_CHUNK_TIMEOUT_MS = 20_000;
 const MIN_RETRY_ATTEMPT_BUDGET_MS = 2_500;
 
 export type AkiraErrorCode =
@@ -29,6 +31,9 @@ export interface GeminiContentClient {
     generateContent: (
       params: Parameters<GoogleGenAI["models"]["generateContent"]>[0]
     ) => Promise<{ text?: string }>;
+    generateContentStream?: (
+      params: Parameters<GoogleGenAI["models"]["generateContentStream"]>[0]
+    ) => Promise<AsyncIterable<{ text?: string }>>;
   };
 }
 
@@ -37,6 +42,7 @@ export interface AkiraRequestOptions {
   maxRetries?: number;
   baseDelayMs?: number;
   totalTimeoutMs?: number;
+  chunkTimeoutMs?: number;
   minRetryBudgetMs?: number;
   signal?: AbortSignal;
   now?: () => number;
@@ -50,6 +56,7 @@ export class AkiraServiceError extends Error {
   code: AkiraErrorCode;
   userMessage: string;
   retryAfterSeconds?: number;
+  partial?: boolean;
 
   constructor(
     status: number,
@@ -58,6 +65,7 @@ export class AkiraServiceError extends Error {
     options?: {
       code?: AkiraErrorCode;
       retryAfterSeconds?: number;
+      partial?: boolean;
     }
   ) {
     super(sanitizeForLog(technicalMessage || userMessage));
@@ -66,6 +74,7 @@ export class AkiraServiceError extends Error {
     this.code = options?.code ?? "UPSTREAM_ERROR";
     this.userMessage = userMessage;
     this.retryAfterSeconds = options?.retryAfterSeconds;
+    this.partial = options?.partial;
   }
 }
 
@@ -550,6 +559,19 @@ async function runAttemptWithTimeout<T>(
   }
 }
 
+function buildContents(message: string, history: ChatTurn[]) {
+  return [
+    ...history.map((turn) => ({
+      role: turn.role === "assistant" ? "model" : "user",
+      parts: [{ text: turn.content }],
+    })),
+    {
+      role: "user",
+      parts: [{ text: message }],
+    },
+  ];
+}
+
 export async function generateAkiraReply(
   message: string,
   history: ChatTurn[] = [],
@@ -568,17 +590,7 @@ export async function generateAkiraReply(
   const startedAt = now();
   const deadline = startedAt + totalTimeoutMs;
   const maxAttempts = maxRetries + 1;
-
-  const contents = [
-    ...history.map((turn) => ({
-      role: turn.role === "assistant" ? "model" : "user",
-      parts: [{ text: turn.content }],
-    })),
-    {
-      role: "user",
-      parts: [{ text: message }],
-    },
-  ];
+  const contents = buildContents(message, history);
 
   let lastParsed: ParsedGeminiError | undefined;
   let lastClassified: ClassifiedError | undefined;
@@ -724,3 +736,282 @@ export async function generateAkiraReply(
     }
   );
 }
+
+async function raceWithAbortAndTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  timeoutLabelMs: number,
+  attemptController: AbortController,
+  externalSignal?: AbortSignal
+): Promise<T> {
+  if (externalSignal?.aborted) {
+    attemptController.abort();
+    throw new RequestAbortedError();
+  }
+
+  if (timeoutMs <= 0) {
+    attemptController.abort();
+    throw new AttemptTimeoutError(timeoutLabelMs);
+  }
+
+  let timeoutId: ReturnType<typeof setTimeout> | undefined;
+  let onAbort: (() => void) | undefined;
+
+  const guardPromise = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      attemptController.abort();
+      reject(new AttemptTimeoutError(timeoutLabelMs));
+    }, timeoutMs);
+
+    if (externalSignal) {
+      onAbort = () => {
+        attemptController.abort();
+        reject(new RequestAbortedError());
+      };
+      externalSignal.addEventListener("abort", onAbort, { once: true });
+    }
+  });
+
+  try {
+    return await Promise.race([promise, guardPromise]);
+  } finally {
+    if (timeoutId !== undefined) {
+      clearTimeout(timeoutId);
+    }
+    if (externalSignal && onAbort) {
+      externalSignal.removeEventListener("abort", onAbort);
+    }
+  }
+}
+
+export async function streamAkiraReply(
+  message: string,
+  history: ChatTurn[] = [],
+  onChunk: (chunkText: string) => void | Promise<void>,
+  options: AkiraRequestOptions = {}
+): Promise<string> {
+  const ai = options.client ?? getGeminiClient();
+  if (typeof ai.models.generateContentStream !== "function") {
+    throw new AkiraServiceError(
+      502,
+      "Akira's streaming service is currently unavailable. Please try again in a moment.",
+      "Gemini client does not implement generateContentStream",
+      { code: "UPSTREAM_ERROR" }
+    );
+  }
+
+  const maxRetries = Math.max(0, Math.min(options.maxRetries ?? DEFAULT_MAX_RETRIES, 2));
+  const baseDelayMs = options.baseDelayMs ?? DEFAULT_BASE_DELAY_MS;
+  const totalTimeoutMs = options.totalTimeoutMs ?? DEFAULT_STREAM_TOTAL_TIMEOUT_MS;
+  const chunkTimeoutMs = options.chunkTimeoutMs ?? DEFAULT_STREAM_CHUNK_TIMEOUT_MS;
+  const minRetryBudgetMs = options.minRetryBudgetMs ?? MIN_RETRY_ATTEMPT_BUDGET_MS;
+  const now = options.now ?? Date.now;
+  const sleep = options.sleep ?? defaultSleep;
+  const random = options.random ?? Math.random;
+  const logger = options.logger ?? console;
+
+  const startedAt = now();
+  const deadline = startedAt + totalTimeoutMs;
+  const maxAttempts = maxRetries + 1;
+  const contents = buildContents(message, history);
+
+  let lastParsed: ParsedGeminiError | undefined;
+  let lastClassified: ClassifiedError | undefined;
+  let attemptsMade = 0;
+  let hasEmittedChunk = false;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    attemptsMade = attempt + 1;
+    const remainingMs = deadline - now();
+
+    if (remainingMs <= 0) {
+      lastParsed = {
+        httpStatus: 504,
+        apiStatus: "DEADLINE_EXCEEDED",
+        message: `Overall streaming timeout of ${totalTimeoutMs}ms exceeded before attempt ${attemptsMade}`,
+        isTimeout: true,
+        isTransientNetwork: false,
+      };
+      lastClassified = classifyGeminiError(lastParsed);
+      break;
+    }
+
+    const attemptController = new AbortController();
+    const onExternalAbort = () => attemptController.abort();
+    options.signal?.addEventListener("abort", onExternalAbort, { once: true });
+
+    let iterator: AsyncIterator<{ text?: string }> | undefined;
+
+    try {
+      const openBudgetMs = Math.min(remainingMs, chunkTimeoutMs);
+      const stream = await raceWithAbortAndTimeout(
+        ai.models.generateContentStream({
+          model: AKIRA_MODEL_NAME,
+          contents,
+          config: {
+            systemInstruction: AKIRA_SYSTEM_INSTRUCTION,
+            abortSignal: attemptController.signal,
+            thinkingConfig: {
+              thinkingLevel: ThinkingLevel.LOW,
+            },
+          },
+        }),
+        openBudgetMs,
+        totalTimeoutMs,
+        attemptController,
+        options.signal
+      );
+
+      iterator = stream[Symbol.asyncIterator]();
+      let fullText = "";
+
+      while (true) {
+        const remainingForChunkMs = Math.min(deadline - now(), chunkTimeoutMs);
+        const step = await raceWithAbortAndTimeout(
+          iterator.next(),
+          remainingForChunkMs,
+          totalTimeoutMs,
+          attemptController,
+          options.signal
+        );
+
+        if (step.done) {
+          break;
+        }
+
+        const chunkText = step.value?.text;
+        if (typeof chunkText === "string" && chunkText.length > 0) {
+          hasEmittedChunk = true;
+          fullText += chunkText;
+          await onChunk(chunkText);
+        }
+      }
+
+      if (!fullText.trim()) {
+        throw new AkiraServiceError(
+          502,
+          "Akira couldn't generate a response right now. Please try asking again.",
+          `Gemini stream completed without text on attempt ${attemptsMade}/${maxAttempts}`,
+          { code: "UPSTREAM_ERROR", partial: hasEmittedChunk }
+        );
+      }
+
+      return fullText;
+    } catch (error) {
+      // Ensure upstream async iterator is cleaned up when interrupted/aborted
+      if (iterator && typeof iterator.return === "function") {
+        iterator.return().catch(() => {});
+      }
+
+      if (error instanceof AkiraServiceError) {
+        throw error;
+      }
+
+      if (error instanceof RequestAbortedError || options.signal?.aborted) {
+        throw new AkiraServiceError(
+          499,
+          "The request was cancelled before Akira finished responding.",
+          "Client aborted streaming request",
+          { code: "TIMEOUT", partial: hasEmittedChunk }
+        );
+      }
+
+      const parsed = parseGeminiError(error, now());
+      const classified = classifyGeminiError(parsed);
+      lastParsed = parsed;
+      lastClassified = classified;
+
+      const elapsedMs = now() - startedAt;
+
+      // Never retry once any partial content has already been streamed to the visitor
+      if (hasEmittedChunk) {
+        logger.error(
+          `[Akira] Stream interrupted after partial content on attempt ${attemptsMade}/${maxAttempts} ` +
+            `(model=${AKIRA_MODEL_NAME}, http=${parsed.httpStatus ?? "unknown"}, ` +
+            `status=${parsed.apiStatus ?? "unknown"}, elapsed=${elapsedMs}ms): ${parsed.message}`
+        );
+        break;
+      }
+
+      const canRetryMore = attempt < maxRetries && classified.retryable;
+
+      if (canRetryMore) {
+        const delayMs = computeRetryDelayMs({
+          attempt,
+          baseDelayMs,
+          retryAfterMs: parsed.retryAfterMs,
+          random,
+        });
+        const remainingAfterWait = deadline - now() - delayMs;
+
+        if (remainingAfterWait >= minRetryBudgetMs) {
+          logger.warn(
+            `[Akira] Transient Gemini streaming error before first chunk on attempt ${attemptsMade}/${maxAttempts} ` +
+              `(model=${AKIRA_MODEL_NAME}, http=${parsed.httpStatus ?? "unknown"}, ` +
+              `status=${parsed.apiStatus ?? "unknown"}, elapsed=${elapsedMs}ms` +
+              `${parsed.retryAfterMs !== undefined ? `, retryAfter=${parsed.retryAfterMs}ms` : ""}) ` +
+              `— retrying in ${delayMs}ms: ${parsed.message}`
+          );
+
+          try {
+            await sleep(delayMs, options.signal);
+          } catch (sleepError) {
+            if (sleepError instanceof RequestAbortedError || options.signal?.aborted) {
+              throw new AkiraServiceError(
+                499,
+                "The request was cancelled before Akira finished responding.",
+                "Client aborted streaming request during retry backoff",
+                { code: "TIMEOUT", partial: false }
+              );
+            }
+            throw sleepError;
+          }
+
+          continue;
+        }
+
+        logger.warn(
+          `[Akira] Stopping streaming retries on attempt ${attemptsMade}/${maxAttempts} ` +
+            `(model=${AKIRA_MODEL_NAME}, elapsed=${elapsedMs}ms, requiredDelay=${delayMs}ms, ` +
+            `remaining=${Math.max(0, deadline - now())}ms): insufficient time left in ${totalTimeoutMs}ms budget`
+        );
+      }
+
+      break;
+    } finally {
+      options.signal?.removeEventListener("abort", onExternalAbort);
+    }
+  }
+
+  const elapsedMs = now() - startedAt;
+  const finalClassified = lastClassified ?? {
+    retryable: false,
+    httpStatus: 502,
+    code: "UPSTREAM_ERROR" as const,
+    userMessage:
+      "Akira is temporarily unable to reach her AI service. Please try again in a moment.",
+  };
+
+  const userMessage = hasEmittedChunk
+    ? "The connection was interrupted before Akira finished responding. Please try asking again."
+    : finalClassified.userMessage;
+
+  const technicalSummary =
+    `model=${AKIRA_MODEL_NAME} stream=true partial=${hasEmittedChunk} ` +
+    `attempts=${attemptsMade}/${maxAttempts} elapsed=${elapsedMs}ms ` +
+    `code=${finalClassified.code} upstreamHttp=${lastParsed?.httpStatus ?? "unknown"} ` +
+    `upstreamStatus=${lastParsed?.apiStatus ?? "unknown"} ` +
+    `detail=${lastParsed?.message ?? "Unknown Gemini error"}`;
+
+  throw new AkiraServiceError(
+    finalClassified.httpStatus,
+    userMessage,
+    technicalSummary,
+    {
+      code: finalClassified.code,
+      retryAfterSeconds: finalClassified.retryAfterSeconds,
+      partial: hasEmittedChunk,
+    }
+  );
+}
+

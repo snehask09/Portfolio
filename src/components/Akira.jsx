@@ -19,9 +19,12 @@ const getGreeting = () => {
 };
 
 const welcomeMessage = {
+  id: "welcome",
   role: "assistant",
   content: `${getGreeting()} ✨ I'm Akira, Sneha's personal portfolio assistant. Ask me anything about her education, projects, skills or career interests! ♡`,
 };
+
+const STREAM_IDLE_TIMEOUT_MS = 35000;
 
 const suggestions = [
   "Who is Sneha?",
@@ -30,10 +33,38 @@ const suggestions = [
   "Tell me about her education",
 ];
 
+function parseSseBlock(block) {
+  let eventName = "message";
+  const dataLines = [];
+
+  for (const rawLine of block.split("\n")) {
+    if (!rawLine || rawLine.startsWith(":")) continue;
+
+    const colonIndex = rawLine.indexOf(":");
+    const field = colonIndex === -1 ? rawLine : rawLine.slice(0, colonIndex);
+    let value = colonIndex === -1 ? "" : rawLine.slice(colonIndex + 1);
+    if (value.startsWith(" ")) {
+      value = value.slice(1);
+    }
+
+    if (field === "event") {
+      eventName = value;
+    } else if (field === "data") {
+      dataLines.push(value);
+    }
+  }
+
+  return {
+    event: eventName,
+    data: dataLines.join("\n"),
+  };
+}
+
 export default function Akira() {
   const [isOpen, setIsOpen] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isWaitingForFirstChunk, setIsWaitingForFirstChunk] = useState(false);
   const [messages, setMessages] = useState([welcomeMessage]);
   const [isGreetingProminent, setIsGreetingProminent] = useState(true);
   const [isCompanionActive, setIsCompanionActive] = useState(false);
@@ -42,6 +73,7 @@ export default function Akira() {
   const endRef = useRef(null);
   const isSendingRef = useRef(false);
   const abortControllerRef = useRef(null);
+  const messageIdCounterRef = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -83,15 +115,15 @@ export default function Akira() {
     };
   }, [isOpen]);
 
- // Scroll to the newest message only when chat content changes
-useEffect(() => {
-  if (!isOpen) return;
+  // Scroll to the newest message only when chat content changes
+  useEffect(() => {
+    if (!isOpen) return;
 
-  endRef.current?.scrollIntoView({
-    behavior: "smooth",
-    block: "nearest",
-  });
-}, [messages, loading, isOpen]);
+    endRef.current?.scrollIntoView({
+      behavior: loading && !isWaitingForFirstChunk ? "auto" : "smooth",
+      block: "nearest",
+    });
+  }, [messages, loading, isWaitingForFirstChunk, isOpen]);
 
   function openChat() {
     setIsOpen(true);
@@ -99,7 +131,12 @@ useEffect(() => {
     setIsScrolling(false);
   }
 
-  // Send message to Akira
+  function nextMessageId(prefix) {
+    messageIdCounterRef.current += 1;
+    return `${prefix}-${messageIdCounterRef.current}`;
+  }
+
+  // Send message to Akira with real-time streaming
   async function sendMessage(text = input) {
     const message = text.trim();
 
@@ -115,9 +152,13 @@ useEffect(() => {
         content: item.content,
       }));
 
+    const userMessageId = nextMessageId("user");
+    const assistantMessageId = nextMessageId("assistant");
+
     setMessages((previous) => [
       ...previous,
       {
+        id: userMessageId,
         role: "user",
         content: message,
       },
@@ -125,21 +166,89 @@ useEffect(() => {
 
     setInput("");
     setLoading(true);
+    setIsWaitingForFirstChunk(true);
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
     let didTimeout = false;
+    let idleTimeoutId = 0;
 
-    const timeoutId = window.setTimeout(() => {
-      didTimeout = true;
-      controller.abort();
-    }, 30000);
+    const resetIdleTimeout = () => {
+      if (idleTimeoutId) {
+        window.clearTimeout(idleTimeoutId);
+      }
+      idleTimeoutId = window.setTimeout(() => {
+        didTimeout = true;
+        controller.abort();
+      }, STREAM_IDLE_TIMEOUT_MS);
+    };
+
+    resetIdleTimeout();
+
+    let hasReceivedChunk = false;
+    let streamCompleted = false;
+
+    const appendAssistantChunk = (chunkText) => {
+      if (typeof chunkText !== "string" || !chunkText) return;
+
+      if (!hasReceivedChunk) {
+        hasReceivedChunk = true;
+        setIsWaitingForFirstChunk(false);
+        setMessages((previous) => [
+          ...previous,
+          {
+            id: assistantMessageId,
+            role: "assistant",
+            content: chunkText,
+          },
+        ]);
+        return;
+      }
+
+      setMessages((previous) =>
+        previous.map((item) =>
+          item.id === assistantMessageId
+            ? { ...item, content: item.content + chunkText }
+            : item
+        )
+      );
+    };
+
+    const handleStreamEvent = (rawBlock) => {
+      const { event, data } = parseSseBlock(rawBlock);
+      if (!data && event !== "done") return;
+
+      let payload = {};
+      if (data) {
+        try {
+          payload = JSON.parse(data);
+        } catch {
+          payload = {};
+        }
+      }
+
+      if (event === "chunk" && typeof payload.text === "string") {
+        appendAssistantChunk(payload.text);
+      } else if (event === "done") {
+        streamCompleted = true;
+      } else if (event === "error") {
+        const streamError = new Error(
+          payload.error ||
+            "The connection was interrupted before Akira finished responding. Please try asking again."
+        );
+        streamError.isPartialStreamError = Boolean(payload.partial || hasReceivedChunk);
+        throw streamError;
+      }
+    };
+
+    let reader = null;
 
     try {
       const response = await fetch(`${API_URL}/api/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Accept: "text/event-stream, application/json",
         },
         signal: controller.signal,
         body: JSON.stringify({
@@ -148,30 +257,82 @@ useEffect(() => {
         }),
       });
 
-      const rawText = await response.text();
-      let data = {};
+      const contentType = response.headers.get("content-type") || "";
 
-      if (rawText) {
-        try {
-          data = JSON.parse(rawText);
-        } catch {
-          data = {};
+      if (!response.ok) {
+        const rawText = await response.text();
+        let data = {};
+        if (rawText) {
+          try {
+            data = JSON.parse(rawText);
+          } catch {
+            data = {};
+          }
         }
+        throw new Error(data.error || "Unable to connect to Akira.");
       }
 
-      if (!response.ok || typeof data.reply !== "string") {
-        throw new Error(
-          data.error || "Unable to connect to Akira."
-        );
-      }
+      if (contentType.includes("text/event-stream") && response.body) {
+        reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
 
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: "assistant",
-          content: data.reply,
-        },
-      ]);
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+
+          resetIdleTimeout();
+          buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+
+          let boundaryIndex = buffer.indexOf("\n\n");
+          while (boundaryIndex !== -1) {
+            const eventBlock = buffer.slice(0, boundaryIndex);
+            buffer = buffer.slice(boundaryIndex + 2);
+            if (eventBlock.trim()) {
+              handleStreamEvent(eventBlock);
+            }
+            boundaryIndex = buffer.indexOf("\n\n");
+          }
+        }
+
+        // Flush any remaining UTF-8 bytes and trailing SSE event
+        buffer += decoder.decode().replace(/\r\n/g, "\n");
+        if (buffer.trim()) {
+          handleStreamEvent(buffer);
+        }
+
+        if (!hasReceivedChunk) {
+          throw new Error(
+            "Akira couldn't generate a response right now. Please try asking again."
+          );
+        }
+
+        if (!streamCompleted) {
+          const interruptedError = new Error(
+            "The connection was interrupted before Akira finished responding. Please try asking again."
+          );
+          interruptedError.isPartialStreamError = true;
+          throw interruptedError;
+        }
+      } else {
+        // Fallback for non-streaming JSON responses
+        const rawText = await response.text();
+        let data = {};
+        if (rawText) {
+          try {
+            data = JSON.parse(rawText);
+          } catch {
+            data = {};
+          }
+        }
+
+        if (typeof data.reply !== "string" || !data.reply.trim()) {
+          throw new Error(data.error || "Unable to connect to Akira.");
+        }
+
+        appendAssistantChunk(data.reply);
+        streamCompleted = true;
+      }
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError" && !didTimeout) {
         return;
@@ -187,19 +348,44 @@ useEffect(() => {
           ? error.message
           : "Oops! I couldn't connect right now. Please try again in a moment. 💜";
 
-      setMessages((previous) => [
-        ...previous,
-        {
-          role: "assistant",
-          content: fallbackMessage,
-        },
-      ]);
+      if (hasReceivedChunk) {
+        setMessages((previous) =>
+          previous.map((item) =>
+            item.id === assistantMessageId
+              ? {
+                  ...item,
+                  content: `${item.content}\n\n*${fallbackMessage}*`,
+                }
+              : item
+          )
+        );
+      } else {
+        setMessages((previous) => [
+          ...previous,
+          {
+            id: assistantMessageId,
+            role: "assistant",
+            content: fallbackMessage,
+          },
+        ]);
+      }
     } finally {
-      window.clearTimeout(timeoutId);
+      if (idleTimeoutId) {
+        window.clearTimeout(idleTimeoutId);
+      }
+      if (reader) {
+        reader.cancel().catch(() => {});
+        try {
+          reader.releaseLock();
+        } catch {
+          // Reader already released
+        }
+      }
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
       }
       isSendingRef.current = false;
+      setIsWaitingForFirstChunk(false);
       setLoading(false);
     }
   }
@@ -290,7 +476,11 @@ useEffect(() => {
 
   <div className={`akira-status ${loading ? "thinking" : "online"}`}>
     <span className="akira-status-dot"></span>
-    {loading ? "Thinking..." : "Online"}
+    {isWaitingForFirstChunk
+      ? "Thinking..."
+      : loading
+        ? "Responding..."
+        : "Online"}
   </div>
 </div>
 
@@ -324,7 +514,7 @@ useEffect(() => {
 
             {messages.map((item, index) => (
               <div
-                key={index}
+                key={item.id || index}
                 className={`akira-message ${
                   item.role === "user"
                     ? "akira-user-message"
@@ -357,8 +547,8 @@ useEffect(() => {
               </div>
             )}
 
-            {/* Typing indicator */}
-            {loading && (
+            {/* Thinking indicator — shown immediately, removed as soon as the first chunk arrives */}
+            {isWaitingForFirstChunk && (
               <div className="akira-typing">
                 <span />
                 <span />

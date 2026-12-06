@@ -8,6 +8,7 @@ import {
   AkiraServiceError,
   generateAkiraReply,
   sanitizeForLog,
+  streamAkiraReply,
   type ChatTurn,
 } from "./server/akiraService.ts";
 import {
@@ -82,11 +83,26 @@ app.get("/api/health", (_req, res) => {
 });
 
 app.post("/api/chat", chatLimiter, async (req, res) => {
+  const requestAbortController = new AbortController();
+  let streamStarted = false;
+
+  const writeSseEvent = (event: string, payload: unknown) => {
+    if (res.writableEnded || requestAbortController.signal.aborted) {
+      return;
+    }
+    res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+  };
+
   try {
     const body = req.body && typeof req.body === "object" ? req.body : {};
-    const { message, history = [] } = body as {
+    const {
+      message,
+      history = [],
+      stream = true,
+    } = body as {
       message?: unknown;
       history?: unknown;
+      stream?: unknown;
     };
 
     if (
@@ -120,28 +136,82 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
         content: item.content.trim().slice(0, 1500),
       }));
 
-    const requestAbortController = new AbortController();
     res.on("close", () => {
       if (!res.writableEnded) {
         requestAbortController.abort();
       }
     });
 
-    const reply = await generateAkiraReply(message.trim(), safeHistory, {
-      signal: requestAbortController.signal,
-    });
+    if (stream === false) {
+      const reply = await generateAkiraReply(message.trim(), safeHistory, {
+        signal: requestAbortController.signal,
+      });
+      return res.json({ reply });
+    }
 
-    return res.json({ reply });
+    await streamAkiraReply(
+      message.trim(),
+      safeHistory,
+      (chunkText) => {
+        if (res.writableEnded || requestAbortController.signal.aborted) {
+          return;
+        }
+
+        if (!streamStarted) {
+          streamStarted = true;
+          res.status(200);
+          res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+          res.setHeader("Cache-Control", "no-cache, no-transform");
+          res.setHeader("Connection", "keep-alive");
+          res.setHeader("X-Accel-Buffering", "no");
+          res.flushHeaders?.();
+        }
+
+        writeSseEvent("chunk", { text: chunkText });
+      },
+      {
+        signal: requestAbortController.signal,
+      }
+    );
+
+    if (streamStarted && !res.writableEnded) {
+      writeSseEvent("done", {});
+      res.end();
+    }
+    return;
   } catch (error) {
-    if (res.headersSent) {
+    if (error instanceof AkiraServiceError && error.status === 499) {
+      if (streamStarted && !res.writableEnded) {
+        res.end();
+      }
+      return;
+    }
+
+    if (streamStarted || res.headersSent) {
+      const userMessage =
+        error instanceof AkiraServiceError
+          ? error.userMessage
+          : "The connection was interrupted before Akira finished responding. Please try asking again.";
+      const code =
+        error instanceof AkiraServiceError ? error.code : "UPSTREAM_ERROR";
+
+      console.error(
+        `Akira stream error (${error instanceof AkiraServiceError ? `${error.status} ${error.code}` : "500"}):`,
+        sanitizeForLog(error instanceof Error ? error.message : String(error))
+      );
+
+      if (!res.writableEnded) {
+        writeSseEvent("error", {
+          error: userMessage,
+          code,
+          partial: true,
+        });
+        res.end();
+      }
       return;
     }
 
     if (error instanceof AkiraServiceError) {
-      if (error.status === 499) {
-        return;
-      }
-
       if (error.retryAfterSeconds) {
         res.setHeader("Retry-After", String(error.retryAfterSeconds));
       }
