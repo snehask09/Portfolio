@@ -7,6 +7,7 @@ import { fileURLToPath } from "url";
 import {
   AkiraServiceError,
   generateAkiraReply,
+  sanitizeForLog,
   type ChatTurn,
 } from "./server/akiraService.ts";
 import {
@@ -119,22 +120,51 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
         content: item.content.trim().slice(0, 1500),
       }));
 
-    const reply = await generateAkiraReply(message.trim(), safeHistory);
+    const requestAbortController = new AbortController();
+    res.on("close", () => {
+      if (!res.writableEnded) {
+        requestAbortController.abort();
+      }
+    });
+
+    const reply = await generateAkiraReply(message.trim(), safeHistory, {
+      signal: requestAbortController.signal,
+    });
 
     return res.json({ reply });
   } catch (error) {
+    if (res.headersSent) {
+      return;
+    }
+
     if (error instanceof AkiraServiceError) {
-      console.error(`Akira service error (${error.status}):`, error.message);
-      return res.status(error.status).json({ error: error.userMessage });
+      if (error.status === 499) {
+        return;
+      }
+
+      if (error.retryAfterSeconds) {
+        res.setHeader("Retry-After", String(error.retryAfterSeconds));
+      }
+
+      console.error(
+        `Akira service error (${error.status} ${error.code}):`,
+        sanitizeForLog(error.message)
+      );
+
+      return res.status(error.status).json({
+        error: error.userMessage,
+        code: error.code,
+      });
     }
 
     console.error(
       "Akira unexpected error:",
-      error instanceof Error ? error.message : String(error)
+      sanitizeForLog(error instanceof Error ? error.message : String(error))
     );
 
     return res.status(500).json({
       error: "Akira is temporarily unavailable. Please try again in a moment.",
+      code: "UPSTREAM_ERROR",
     });
   }
 });

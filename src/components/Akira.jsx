@@ -40,6 +40,14 @@ export default function Akira() {
   const [isScrolling, setIsScrolling] = useState(false);
 
   const endRef = useRef(null);
+  const isSendingRef = useRef(false);
+  const abortControllerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   // Soften the initial greeting bubble after visitors have settled in
   useEffect(() => {
@@ -95,7 +103,9 @@ useEffect(() => {
   async function sendMessage(text = input) {
     const message = text.trim();
 
-    if (!message || loading) return;
+    if (!message || isSendingRef.current || loading) return;
+
+    isSendingRef.current = true;
 
     const history = messages
       .slice(1)
@@ -116,12 +126,22 @@ useEffect(() => {
     setInput("");
     setLoading(true);
 
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    let didTimeout = false;
+
+    const timeoutId = window.setTimeout(() => {
+      didTimeout = true;
+      controller.abort();
+    }, 30000);
+
     try {
       const response = await fetch(`${API_URL}/api/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
+        signal: controller.signal,
         body: JSON.stringify({
           message,
           history,
@@ -153,12 +173,17 @@ useEffect(() => {
         },
       ]);
     } catch (error) {
+      if (error instanceof Error && error.name === "AbortError" && !didTimeout) {
+        return;
+      }
+
       console.error("Akira error:", error);
 
-      const fallbackMessage =
-        error instanceof Error &&
-        error.message &&
-        error.message !== "Failed to fetch"
+      const fallbackMessage = didTimeout
+        ? "Akira took a little too long to respond due to temporary service delays. Please try sending your message again."
+        : error instanceof Error &&
+            error.message &&
+            error.message !== "Failed to fetch"
           ? error.message
           : "Oops! I couldn't connect right now. Please try again in a moment. 💜";
 
@@ -170,6 +195,11 @@ useEffect(() => {
         },
       ]);
     } finally {
+      window.clearTimeout(timeoutId);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+      }
+      isSendingRef.current = false;
       setLoading(false);
     }
   }
@@ -180,7 +210,7 @@ useEffect(() => {
   }
 
   function clearChat() {
-    if (loading) return;
+    if (isSendingRef.current || loading) return;
 
     setMessages([welcomeMessage]);
     setInput("");
