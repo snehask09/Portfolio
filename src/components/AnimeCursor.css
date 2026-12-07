@@ -1,0 +1,380 @@
+/* =========================================================
+   MAGICAL ANIME STAR COMPANION CURSOR
+   Fine-pointer desktop only • Respects prefers-reduced-motion
+========================================================= */
+
+html.has-anime-cursor,
+html.has-anime-cursor * {
+  cursor: none !important;
+}
+
+html.has-anime-cursor input,
+html.has-anime-cursor textarea,
+html.has-anime-cursor select,
+html.has-anime-cursor [contenteditable="true"] {
+  cursor: text !important;
+}
+
+.anime-cursor-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  overflow: hidden;
+  contain: layout style;
+}
+
+.anime-cursor-star,
+.anime-cursor-halo {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  will-change: transform;
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.anime-cursor-star[data-visible="true"],
+.anime-cursor-halo[data-visible="true"] {
+  opacity: 1;
+}
+
+/* Hide custom cursor cleanly over text fields */
+.anime-cursor-star[data-mode="text"],
+.anime-cursor-halo[data-mode="text"] {
+  opacity: 0 !important;
+}
+
+/* =========================================================
+   PRIMARY FOUR-POINT STAR + TETHERED AURA
+========================================================= */
+
+.anime-cursor-star-aura {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  margin-top: -12px;
+  margin-left: -12px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(216, 180, 248, 0.34) 0%,
+    rgba(229, 181, 201, 0.12) 48%,
+    transparent 74%
+  );
+  transform: scale(1);
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    background 0.22s ease;
+}
+
+.anime-cursor-star-svg {
+  position: relative;
+  display: block;
+  margin-top: -10px;
+  margin-left: -10px;
+  color: #ead3fb;
+  filter:
+    drop-shadow(0 0 3px rgba(28, 15, 44, 0.52))
+    drop-shadow(0 0 8px rgba(212, 180, 230, 0.9));
+  transition:
+    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.16s ease,
+    opacity 0.16s ease;
+}
+
+/* =========================================================
+   TRAILING CIRCULAR GLOW HALO
+========================================================= */
+
+.anime-cursor-halo-ring {
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin-top: -17px;
+  margin-left: -17px;
+  border-radius: 50%;
+  border: 1px solid rgba(216, 180, 248, 0.44);
+  background: radial-gradient(
+    circle,
+    rgba(212, 180, 230, 0.14) 0%,
+    rgba(212, 180, 230, 0.03) 58%,
+    transparent 76%
+  );
+  box-shadow:
+    0 0 16px rgba(212, 180, 230, 0.22),
+    inset 0 0 8px rgba(255, 255, 255, 0.08);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease,
+    opacity 0.18s ease;
+}
+
+/* =========================================================
+   DIRECTIONAL SPARKLE (LINKS) & AKIRA GLINTS
+========================================================= */
+
+.anime-cursor-link-sparkle {
+  position: absolute;
+  top: -15px;
+  left: 7px;
+  color: #f6d4ea;
+  opacity: 0;
+  transform: translate3d(-4px, 4px, 0) scale(0.65);
+  filter: drop-shadow(0 0 6px rgba(229, 181, 201, 0.9));
+  transition:
+    opacity 0.2s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.anime-cursor-akira-glint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 8px;
+  line-height: 1;
+  color: #f9d8ec;
+  text-shadow: 0 0 8px rgba(229, 181, 201, 0.95);
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.anime-cursor-akira-glint--a {
+  transform: translate3d(-14px, -13px, 0) scale(0.5);
+}
+
+.anime-cursor-akira-glint--b {
+  color: #dec0f9;
+  font-size: 7px;
+  transform: translate3d(8px, 8px, 0) scale(0.5);
+}
+
+/* =========================================================
+   INTERACTIVE HOVER STATES
+========================================================= */
+
+/* 1. Buttons — expands into a soft glowing circle */
+.anime-cursor-star[data-mode="button"] .anime-cursor-star-svg {
+  transform: scale(0.76) rotate(45deg);
+  color: #fff2fb;
+  opacity: 0.92;
+}
+
+.anime-cursor-star[data-mode="button"] .anime-cursor-star-aura {
+  transform: scale(1.45);
+  background: radial-gradient(
+    circle,
+    rgba(229, 181, 201, 0.38) 0%,
+    rgba(212, 180, 230, 0.14) 55%,
+    transparent 76%
+  );
+}
+
+.anime-cursor-halo[data-mode="button"] .anime-cursor-halo-ring {
+  transform: scale(1.48);
+  border-color: rgba(236, 192, 224, 0.78);
+  background: radial-gradient(
+    circle,
+    rgba(229, 181, 201, 0.22) 0%,
+    rgba(212, 180, 230, 0.08) 62%,
+    transparent 78%
+  );
+  box-shadow:
+    0 0 26px rgba(229, 181, 201, 0.34),
+    inset 0 0 12px rgba(255, 240, 252, 0.16);
+}
+
+/* 2. Links — crisp directional sparkle */
+.anime-cursor-star[data-mode="link"] .anime-cursor-star-svg {
+  color: #f8e2f3;
+  transform: scale(0.95) rotate(18deg);
+  filter:
+    drop-shadow(0 0 6px rgba(229, 181, 201, 0.95))
+    drop-shadow(0 0 14px rgba(212, 180, 230, 0.6));
+}
+
+.anime-cursor-star[data-mode="link"] .anime-cursor-link-sparkle {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.anime-cursor-halo[data-mode="link"] .anime-cursor-halo-ring {
+  transform: scale(1.18);
+  border-color: rgba(229, 181, 201, 0.62);
+  box-shadow: 0 0 20px rgba(229, 181, 201, 0.26);
+}
+
+/* 3. Project & Portfolio Cards — slightly larger luminous halo */
+.anime-cursor-star[data-mode="card"] .anime-cursor-star-svg {
+  color: #f5e6ff;
+  transform: scale(1.08) rotate(22deg);
+}
+
+.anime-cursor-halo[data-mode="card"] .anime-cursor-halo-ring {
+  transform: scale(1.66);
+  border-color: rgba(212, 180, 230, 0.62);
+  background: radial-gradient(
+    circle,
+    rgba(212, 180, 230, 0.12) 0%,
+    rgba(212, 180, 230, 0.02) 64%,
+    transparent 78%
+  );
+  box-shadow: 0 0 28px rgba(212, 180, 230, 0.3);
+}
+
+/* 4. Interactive Skill Chips — gentle radiant lavender glow */
+.anime-cursor-star[data-mode="skill"] .anime-cursor-star-svg {
+  color: #f1dcff;
+  transform: scale(1.16) rotate(30deg);
+  filter:
+    drop-shadow(0 0 9px rgba(212, 180, 230, 0.98))
+    drop-shadow(0 0 20px rgba(186, 134, 240, 0.72));
+}
+
+.anime-cursor-star[data-mode="skill"] .anime-cursor-star-aura {
+  transform: scale(1.75);
+  background: radial-gradient(
+    circle,
+    rgba(212, 180, 230, 0.44) 0%,
+    rgba(196, 150, 242, 0.16) 52%,
+    transparent 76%
+  );
+}
+
+.anime-cursor-halo[data-mode="skill"] .anime-cursor-halo-ring {
+  transform: scale(1.36);
+  border-color: rgba(216, 180, 248, 0.72);
+  background: radial-gradient(
+    circle,
+    rgba(212, 180, 230, 0.2) 0%,
+    rgba(212, 180, 230, 0.04) 64%,
+    transparent 78%
+  );
+  box-shadow: 0 0 26px rgba(212, 180, 230, 0.36);
+}
+
+/* 5. Akira Launcher — special sparkle companion reaction */
+.anime-cursor-star[data-mode="akira"] .anime-cursor-star-svg {
+  color: #ffe9f5;
+  transform: scale(1.24) rotate(45deg);
+  filter:
+    drop-shadow(0 0 8px rgba(243, 184, 217, 1))
+    drop-shadow(0 0 18px rgba(212, 180, 230, 0.85));
+}
+
+.anime-cursor-star[data-mode="akira"] .anime-cursor-akira-glint--a {
+  opacity: 1;
+  transform: translate3d(-17px, -16px, 0) scale(1);
+  animation: animeAkiraTwinkle 1.1s ease-in-out infinite;
+}
+
+.anime-cursor-star[data-mode="akira"] .anime-cursor-akira-glint--b {
+  opacity: 1;
+  transform: translate3d(10px, 10px, 0) scale(1);
+  animation: animeAkiraTwinkle 1.1s ease-in-out 0.35s infinite;
+}
+
+.anime-cursor-halo[data-mode="akira"] .anime-cursor-halo-ring {
+  transform: scale(1.44);
+  border-color: rgba(243, 184, 217, 0.84);
+  background: radial-gradient(
+    circle,
+    rgba(243, 184, 217, 0.24) 0%,
+    rgba(212, 180, 230, 0.08) 60%,
+    transparent 78%
+  );
+  box-shadow: 0 0 26px rgba(243, 184, 217, 0.38);
+}
+
+@keyframes animeAkiraTwinkle {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Active Click / Press Compression */
+.anime-cursor-star[data-pressed="true"] .anime-cursor-star-svg {
+  transform: scale(0.78) rotate(72deg);
+}
+
+.anime-cursor-halo[data-pressed="true"] .anime-cursor-halo-ring {
+  transform: scale(0.84);
+  border-color: rgba(249, 238, 255, 0.88);
+}
+
+/* =========================================================
+   SPARSE STARDUST TRAIL PARTICLES (WAAPI-ANIMATED)
+========================================================= */
+
+.anime-cursor-sparkle {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  font-size: 8px;
+  line-height: 1;
+  color: #e6ccf5;
+  text-shadow: 0 0 7px rgba(212, 180, 230, 0.85);
+  opacity: 0;
+  transform: translate3d(-100px, -100px, 0);
+}
+
+.anime-cursor-sparkle--dot {
+  font-size: 9px;
+}
+
+/* =========================================================
+   SUBTLE CLICK SPARKLE BURST (WAAPI-ANIMATED)
+========================================================= */
+
+.anime-cursor-burst {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  font-size: 8.5px;
+  line-height: 1;
+  color: #f4d9e8;
+  text-shadow: 0 0 8px rgba(229, 181, 201, 0.9);
+  opacity: 0;
+  transform: translate3d(-100px, -100px, 0);
+}
+
+/* =========================================================
+   AKIRA COMPANION ENTRY SPARKLE REACTION (WAAPI-ANIMATED)
+========================================================= */
+
+.anime-cursor-akira-burst {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  font-size: 8px;
+  line-height: 1;
+  color: #f8d4eb;
+  text-shadow: 0 0 9px rgba(243, 184, 217, 0.92);
+  opacity: 0;
+  transform: translate3d(-100px, -100px, 0);
+}
+
+/* =========================================================
+   TOUCH DEVICES & REDUCED MOTION FALLBACK
+========================================================= */
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .anime-cursor-layer {
+    display: none !important;
+  }
+}

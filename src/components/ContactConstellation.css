@@ -1,0 +1,741 @@
+/* =========================================================
+   CONTACT — "LET'S CONNECT BEYOND THE STARS"
+   Scoped styles preserving existing dark-purple anime theme
+========================================================= */
+
+.starlight-contact {
+  position: relative;
+  width: min(1160px, 100%);
+  margin: 0 auto;
+  padding-bottom: 24px;
+}
+
+/* Subtle celestial starfield inside Contact */
+.starlight-ambient {
+  position: absolute;
+  inset: -24px -16px 24px;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.starlight-mote {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f3e4fb 0%, rgba(212, 180, 230, 0.3) 65%, transparent 100%);
+  box-shadow: 0 0 8px rgba(212, 180, 230, 0.55);
+  opacity: 0.35;
+  animation: starlightTwinkle 5.2s ease-in-out infinite;
+}
+
+@keyframes starlightTwinkle {
+  0%, 100% {
+    opacity: 0.22;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.25);
+  }
+}
+
+/* Two-Column Grid */
+.starlight-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  gap: clamp(28px, 4.5vw, 56px);
+  align-items: start;
+}
+
+/* =========================================================
+   LEFT COLUMN — INVITATION & CONTACT CHANNELS
+========================================================= */
+
+.starlight-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 8px;
+  min-width: 0;
+}
+
+.starlight-heading-block h2 {
+  margin: 14px 0 18px;
+  font-family: "Playfair Display", serif;
+  font-size: clamp(2.4rem, 4.4vw, 3.85rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -1.4px;
+  color: var(--text);
+}
+
+.starlight-heading-block h2 em {
+  color: var(--accent);
+  font-style: italic;
+}
+
+.starlight-lead {
+  margin: 0;
+  max-width: 48ch;
+  color: var(--muted);
+  font-size: 0.98rem;
+  line-height: 1.8;
+}
+
+/* Celestial arc ornament */
+.starlight-emblem {
+  width: min(280px, 100%);
+  opacity: 0.92;
+  margin: -4px 0 -2px;
+}
+
+.starlight-emblem-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Direct Email + Social Channels */
+.starlight-channels {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.starlight-channel-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.starlight-social-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.starlight-channel-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  padding: 15px 16px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: rgba(29, 19, 39, 0.72);
+  backdrop-filter: blur(10px);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: 0 10px 28px rgba(10, 6, 16, 0.24);
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.starlight-channel-primary {
+  border-color: rgba(212, 180, 230, 0.28);
+  background: linear-gradient(
+    135deg,
+    rgba(42, 26, 58, 0.82) 0%,
+    rgba(28, 18, 39, 0.78) 100%
+  );
+}
+
+.starlight-channel-card:hover,
+.starlight-channel-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: rgba(229, 181, 201, 0.48);
+  background: rgba(43, 27, 59, 0.88);
+  box-shadow:
+    0 14px 32px rgba(10, 6, 16, 0.35),
+    0 0 22px rgba(212, 180, 230, 0.16);
+  outline: none;
+}
+
+.starlight-channel-icon {
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(212, 180, 230, 0.24);
+  background: rgba(212, 180, 230, 0.1);
+  color: var(--accent);
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.starlight-channel-card:hover .starlight-channel-icon {
+  background: rgba(229, 181, 201, 0.16);
+  border-color: rgba(229, 181, 201, 0.42);
+  color: var(--accent-warm);
+}
+
+.starlight-channel-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.starlight-channel-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted-soft);
+}
+
+.starlight-channel-meta strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+
+.starlight-channel-arrow {
+  flex: 0 0 auto;
+  color: var(--muted-soft);
+  transition: transform 0.25s ease, color 0.25s ease;
+}
+
+.starlight-channel-card:hover .starlight-channel-arrow {
+  color: var(--accent-warm);
+  transform: translate(2px, -2px);
+}
+
+/* Compact Copy Email Button */
+.starlight-copy-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 68px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: rgba(29, 19, 39, 0.72);
+  backdrop-filter: blur(10px);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.starlight-copy-btn:hover,
+.starlight-copy-btn:focus-visible {
+  transform: translateY(-2px);
+  border-color: rgba(212, 180, 230, 0.45);
+  color: var(--accent);
+  background: rgba(43, 27, 59, 0.85);
+  outline: none;
+}
+
+.starlight-copy-btn.is-copied {
+  border-color: rgba(229, 181, 201, 0.55);
+  color: var(--accent-warm);
+  background: rgba(229, 181, 201, 0.12);
+}
+
+/* =========================================================
+   RIGHT COLUMN — HOLOGRAPHIC DARK-GLASS FORM PANEL
+========================================================= */
+
+.starlight-panel {
+  position: relative;
+  min-width: 0;
+  padding: clamp(24px, 3.4vw, 36px);
+  border: 1px solid rgba(212, 180, 230, 0.22);
+  border-radius: 22px;
+  background: linear-gradient(
+    160deg,
+    rgba(34, 21, 47, 0.84) 0%,
+    rgba(22, 14, 32, 0.82) 100%
+  );
+  box-shadow:
+    0 24px 55px rgba(8, 4, 14, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  overflow: hidden;
+}
+
+/* Top spectral accent hairline */
+.starlight-panel-glow {
+  position: absolute;
+  top: 0;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(212, 180, 230, 0.7),
+    rgba(229, 181, 201, 0.65),
+    transparent
+  );
+  pointer-events: none;
+}
+
+.starlight-panel-header {
+  margin-bottom: 24px;
+}
+
+.starlight-panel-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent-warm);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.starlight-kicker-star {
+  color: var(--accent);
+  font-size: 0.78rem;
+  line-height: 1;
+}
+
+.starlight-panel-header h3 {
+  margin: 10px 0 10px;
+  font-family: "Playfair Display", serif;
+  font-size: clamp(1.55rem, 2.4vw, 1.9rem);
+  font-weight: 500;
+  color: var(--text);
+  line-height: 1.22;
+  text-wrap: balance;
+}
+
+.starlight-panel-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.68;
+}
+
+/* Form Layout & Fields */
+.starlight-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.starlight-field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.starlight-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.starlight-field label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.starlight-optional {
+  text-transform: none;
+  letter-spacing: 0.2px;
+  font-weight: 400;
+  color: var(--muted-soft);
+}
+
+.starlight-field input,
+.starlight-field textarea {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid rgba(212, 180, 230, 0.2);
+  border-radius: 12px;
+  background: rgba(16, 10, 24, 0.76);
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  outline: none;
+  transition:
+    border-color 0.22s ease,
+    background 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.starlight-field input::placeholder,
+.starlight-field textarea::placeholder {
+  color: var(--muted-soft);
+}
+
+.starlight-field input:hover,
+.starlight-field textarea:hover {
+  border-color: rgba(212, 180, 230, 0.34);
+}
+
+.starlight-field input:focus,
+.starlight-field textarea:focus {
+  border-color: var(--accent);
+  background: rgba(20, 13, 30, 0.95);
+  box-shadow: 0 0 0 3px rgba(212, 180, 230, 0.15);
+}
+
+.starlight-field input[aria-invalid="true"],
+.starlight-field textarea[aria-invalid="true"] {
+  border-color: rgba(242, 152, 178, 0.7);
+  box-shadow: 0 0 0 3px rgba(242, 152, 178, 0.12);
+}
+
+.starlight-field textarea {
+  min-height: 126px;
+  resize: vertical;
+}
+
+.starlight-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #f4a9c0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* Visually hidden honeypot field for spam protection */
+.starlight-honeypot {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Inline server error banner */
+.starlight-submit-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 11px 14px;
+  border: 1px solid rgba(244, 169, 192, 0.38);
+  border-radius: 12px;
+  background: rgba(244, 169, 192, 0.08);
+  color: #f7c3d3;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.starlight-submit-alert svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Submit Button & Footer Hint */
+.starlight-form-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-top: 6px;
+}
+
+.starlight-submit-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #dec0f0 0%, #e5b5c9 100%);
+  color: #21142c;
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.94rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow:
+    0 10px 26px rgba(212, 180, 230, 0.22),
+    0 0 18px rgba(229, 181, 201, 0.16);
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    filter 0.25s ease,
+    opacity 0.2s ease;
+}
+
+.starlight-submit-btn:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.starlight-spinner {
+  animation: starlightSpin 0.9s linear infinite;
+}
+
+@keyframes starlightSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.starlight-submit-arrow {
+  display: inline-block;
+  font-size: 1.02rem;
+  line-height: 1;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.starlight-submit-btn:not(:disabled):hover .starlight-submit-arrow,
+.starlight-submit-btn:not(:disabled):focus-visible .starlight-submit-arrow {
+  transform: translate(2.5px, -2.5px);
+}
+
+.starlight-submit-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 80%
+  );
+  transform: translateX(-125%);
+  transition: transform 0.65s ease;
+}
+
+.starlight-submit-btn:not(:disabled):hover::after {
+  transform: translateX(125%);
+}
+
+.starlight-submit-btn:not(:disabled):hover,
+.starlight-submit-btn:not(:disabled):focus-visible {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+  box-shadow:
+    0 14px 32px rgba(212, 180, 230, 0.34),
+    0 0 26px rgba(229, 181, 201, 0.24);
+  outline: none;
+}
+
+.starlight-form-hint {
+  margin-top: 2px;
+  font-size: 0.78rem;
+  letter-spacing: 0.2px;
+  color: rgba(224, 198, 232, 0.76);
+  text-align: center;
+  line-height: 1.55;
+}
+
+.starlight-hint-star {
+  color: var(--accent-warm);
+  opacity: 0.9;
+}
+
+/* =========================================================
+   ANIMATED MAIL DRAFT HANDOFF STATE
+========================================================= */
+
+.starlight-handoff {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 18px 8px 8px;
+}
+
+.starlight-handoff-badge {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(229, 181, 201, 0.48);
+  background: radial-gradient(
+    circle,
+    rgba(212, 180, 230, 0.24) 0%,
+    rgba(212, 180, 230, 0.06) 100%
+  );
+  color: var(--accent-warm);
+  box-shadow: 0 0 24px rgba(212, 180, 230, 0.24);
+}
+
+.starlight-handoff h4 {
+  margin: 4px 0 0;
+  font-family: "Playfair Display", serif;
+  font-size: 1.5rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.starlight-handoff p {
+  margin: 0;
+  max-width: 42ch;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.starlight-inline-email {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.starlight-handoff-summary {
+  width: 100%;
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: rgba(16, 10, 24, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+}
+
+.starlight-handoff-summary span {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 1.6px;
+  color: var(--muted-soft);
+}
+
+.starlight-handoff-summary strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.starlight-handoff-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.starlight-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: rgba(212, 180, 230, 0.08);
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.starlight-secondary-btn:hover,
+.starlight-secondary-btn:focus-visible {
+  background: rgba(212, 180, 230, 0.16);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+/* Chapter Footer spacing — keeps clear of Akira launcher on desktop */
+.starlight-chapter-footer {
+  margin-top: 56px;
+  padding-right: clamp(0px, 10vw, 140px);
+}
+
+/* =========================================================
+   TABLET & MOBILE RESPONSIVENESS
+========================================================= */
+
+@media (max-width: 980px) {
+  .starlight-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  .starlight-intro {
+    padding-top: 0;
+  }
+
+  .starlight-lead {
+    max-width: 60ch;
+  }
+
+  .starlight-chapter-footer {
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .starlight-contact {
+    padding-bottom: 44px;
+  }
+
+  .starlight-field-row,
+  .starlight-social-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .starlight-channel-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .starlight-copy-btn {
+    flex-direction: row;
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+
+  .starlight-panel {
+    padding: 22px 18px;
+    border-radius: 18px;
+  }
+
+  .starlight-chapter-footer {
+    margin-top: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starlight-mote {
+    animation: none;
+    opacity: 0.4;
+  }
+
+  .starlight-submit-btn::after {
+    display: none;
+  }
+}

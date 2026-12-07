@@ -1,0 +1,615 @@
+/* =========================================================
+   PROJECTS — COMPACT ASYMMETRIC EDITORIAL SHOWCASE
+   Scoped styles aligned with the dark-purple anime theme
+========================================================= */
+
+.ed-showcase {
+  width: min(100%, var(--content-width));
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(20px, 2.6vw, 30px);
+  row-gap: clamp(22px, 2.8vw, 32px);
+  align-items: start;
+}
+
+/* =========================================================
+   BASE EDITORIAL PLATE (COMPACT)
+========================================================= */
+
+.ed-plate {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(212, 180, 230, 0.2);
+  border-radius: 20px;
+  background: linear-gradient(
+    158deg,
+    rgba(35, 22, 49, 0.84) 0%,
+    rgba(21, 13, 31, 0.88) 100%
+  );
+  box-shadow:
+    0 18px 44px rgba(8, 4, 15, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    box-shadow 0.3s ease;
+}
+
+.ed-plate:hover {
+  transform: translateY(-3px);
+  border-color: rgba(224, 190, 239, 0.46);
+  box-shadow:
+    0 24px 52px rgba(7, 3, 14, 0.5),
+    0 0 26px rgba(212, 180, 230, 0.14);
+}
+
+/* Pointer-following lavender ambient light */
+.ed-plate-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  background: radial-gradient(
+    320px circle at var(--glow-x, 50%) var(--glow-y, 40%),
+    rgba(212, 180, 230, 0.12),
+    transparent 64%
+  );
+  transition: opacity 0.28s ease;
+}
+
+.ed-plate:hover .ed-plate-glow {
+  opacity: 1;
+}
+
+.ed-plate-rim {
+  position: absolute;
+  top: 0;
+  right: 12%;
+  left: 12%;
+  height: 1px;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(212, 180, 230, 0.62),
+    rgba(229, 181, 201, 0.52),
+    transparent
+  );
+  opacity: 0.52;
+  transition: opacity 0.28s ease;
+}
+
+.ed-plate:hover .ed-plate-rim {
+  opacity: 1;
+}
+
+/* =========================================================
+   ASYMMETRIC EDITORIAL SILHOUETTES & SUBTLE STAGGER
+   Scales cleanly to 6–10+ projects in 2 columns
+========================================================= */
+
+.ed-plate--editorial-a,
+.ed-plate:nth-child(4n + 1) {
+  border-radius: 26px 16px 22px 16px;
+}
+
+.ed-plate--editorial-b,
+.ed-plate:nth-child(4n + 2) {
+  margin-top: 22px;
+  border-radius: 16px 26px 16px 22px;
+}
+
+.ed-plate--editorial-c,
+.ed-plate:nth-child(4n + 3) {
+  margin-top: -10px;
+  border-radius: 18px 24px 26px 16px;
+}
+
+.ed-plate--editorial-d,
+.ed-plate:nth-child(4n + 4) {
+  margin-top: 12px;
+  border-radius: 24px 18px 16px 26px;
+}
+
+/* =========================================================
+   COMPACT VISUAL PREVIEW STAGE
+========================================================= */
+
+.ed-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 8.2;
+  min-height: 158px;
+  max-height: 196px;
+  padding: 16px 20px;
+  border: 0;
+  border-bottom: 1px solid rgba(212, 180, 230, 0.16);
+  margin: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  background:
+    radial-gradient(circle at 80% 18%, rgba(212, 180, 230, 0.24), transparent 44%),
+    linear-gradient(140deg, rgba(66, 40, 88, 0.78), rgba(26, 16, 38, 0.94));
+}
+
+/* Subtle proportion nuance across alternating plates */
+.ed-plate--editorial-b .ed-stage,
+.ed-plate:nth-child(4n + 2) .ed-stage {
+  aspect-ratio: 16 / 7.4;
+  min-height: 148px;
+  max-height: 182px;
+}
+
+.ed-plate--editorial-c .ed-stage,
+.ed-plate:nth-child(4n + 3) .ed-stage {
+  aspect-ratio: 16 / 7.5;
+  min-height: 148px;
+  max-height: 184px;
+}
+
+/* Per-project atmospheric tint variations within dark-purple palette */
+.ed-accent--sage .ed-stage {
+  background:
+    radial-gradient(circle at 74% 34%, rgba(201, 169, 215, 0.26), transparent 48%),
+    linear-gradient(138deg, rgba(55, 36, 76, 0.84), rgba(23, 14, 34, 0.96));
+}
+
+.ed-accent--lavender .ed-stage {
+  background:
+    radial-gradient(circle at 82% 20%, rgba(212, 180, 230, 0.28), transparent 46%),
+    linear-gradient(142deg, rgba(68, 41, 92, 0.82), rgba(25, 15, 37, 0.96));
+}
+
+.ed-accent--peach .ed-stage {
+  background:
+    radial-gradient(circle at 76% 24%, rgba(229, 181, 201, 0.24), transparent 46%),
+    linear-gradient(145deg, rgba(64, 36, 72, 0.82), rgba(24, 15, 34, 0.96));
+}
+
+.ed-accent--gold .ed-stage {
+  background:
+    radial-gradient(circle at 78% 28%, rgba(224, 190, 239, 0.24), transparent 46%),
+    linear-gradient(135deg, rgba(58, 35, 80, 0.84), rgba(22, 13, 33, 0.96));
+}
+
+/* Subtle Zoom + Parallax Artwork Layer */
+.ed-stage-artwork {
+  position: absolute;
+  inset: -5%;
+  z-index: 0;
+  pointer-events: none;
+  transform: translate3d(
+      calc(var(--px, 0) * -6px),
+      calc(var(--py, 0) * -6px),
+      0
+    )
+    scale(1);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.ed-plate:hover .ed-stage-artwork {
+  transform: translate3d(
+      calc(var(--px, 0) * -8px),
+      calc(var(--py, 0) * -8px),
+      0
+    )
+    scale(1.038);
+}
+
+.ed-stage-svg,
+.ed-stage-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ed-stage-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 12, 30, 0.22) 0%,
+    rgba(20, 12, 30, 0.1) 42%,
+    rgba(19, 11, 29, 0.72) 100%
+  );
+}
+
+.ed-stage-header,
+.ed-stage-focal {
+  position: relative;
+  z-index: 2;
+}
+
+.ed-stage-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ed-stage-kicker {
+  color: rgba(236, 219, 246, 0.78);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 1.9px;
+  text-transform: uppercase;
+}
+
+.ed-stage-index {
+  font-family: "Playfair Display", serif;
+  font-style: italic;
+  font-size: 1.28rem;
+  line-height: 1;
+  color: rgba(229, 181, 201, 0.56);
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-stage-focal {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.ed-stage-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(212, 180, 230, 0.32);
+  background: rgba(28, 17, 42, 0.66);
+  backdrop-filter: blur(8px);
+  color: var(--accent);
+  box-shadow: 0 8px 20px rgba(8, 4, 15, 0.34);
+  transition:
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.28s ease,
+    color 0.28s ease;
+}
+
+.ed-plate:hover .ed-stage-icon {
+  transform: translateY(-2px) scale(1.03);
+  border-color: rgba(229, 181, 201, 0.54);
+  color: var(--accent-warm);
+}
+
+.ed-stage-caption {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ed-stage-headline {
+  margin: 0;
+  font-family: "Playfair Display", serif;
+  font-size: clamp(1.12rem, 1.55vw, 1.38rem);
+  font-weight: 500;
+  line-height: 1.18;
+  color: var(--text);
+}
+
+.ed-stage-detail {
+  color: rgba(218, 201, 229, 0.8);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+/* =========================================================
+   COMPACT EDITORIAL NARRATIVE BODY
+========================================================= */
+
+.ed-body {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-width: 0;
+  padding: 18px 22px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ed-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 7px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.ed-meta-num {
+  color: var(--accent-warm);
+  font-variant-numeric: tabular-nums;
+}
+
+.ed-meta-sep {
+  color: rgba(212, 180, 230, 0.42);
+}
+
+.ed-meta-cat {
+  color: var(--muted);
+}
+
+.ed-title {
+  margin: 0 0 8px;
+  font-family: "Playfair Display", serif;
+  font-size: clamp(1.28rem, 1.85vw, 1.55rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.3px;
+  color: var(--text);
+}
+
+.ed-title-trigger {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.ed-title-trigger:hover,
+.ed-plate:hover .ed-title-trigger {
+  color: #f4e6fc;
+}
+
+/* Clamped to 2–3 lines for space efficiency */
+.ed-description {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Compact, Neatly Arranged Technology Stack */
+.ed-tech-list {
+  margin: 0 0 16px;
+  padding: 11px 0 0;
+  border-top: 1px solid rgba(212, 180, 230, 0.13);
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 4px;
+  column-gap: 8px;
+}
+
+.ed-tech-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(226, 206, 238, 0.84);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.25px;
+}
+
+.ed-tech-list li:not(:last-child)::after {
+  content: "·";
+  color: rgba(229, 181, 201, 0.5);
+}
+
+/* Footer Row — View Details + GitHub View Source */
+.ed-actions {
+  margin-top: auto;
+  padding-top: 13px;
+  border-top: 1px solid rgba(212, 180, 230, 0.13);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Dedicated View Details Trigger */
+.ed-details-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 7px 15px;
+  border: 1px solid rgba(229, 181, 201, 0.42);
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    rgba(229, 181, 201, 0.16) 0%,
+    rgba(58, 34, 84, 0.72) 100%
+  );
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ed-details-btn:hover,
+.ed-details-btn:focus-visible {
+  transform: translateY(-1.5px);
+  border-color: rgba(229, 181, 201, 0.76);
+  background: linear-gradient(
+    135deg,
+    rgba(229, 181, 201, 0.28) 0%,
+    rgba(76, 44, 108, 0.86) 100%
+  );
+  box-shadow: 0 6px 18px rgba(229, 181, 201, 0.22);
+}
+
+/* Stylish GitHub View Source Button */
+.ed-source-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 15px;
+  border: 1px solid rgba(212, 180, 230, 0.34);
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    rgba(212, 180, 230, 0.13) 0%,
+    rgba(42, 25, 60, 0.65) 100%
+  );
+  color: var(--text);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.ed-source-btn:not(:disabled):hover,
+.ed-source-btn:not(:disabled):focus-visible {
+  transform: translateY(-1.5px);
+  border-color: rgba(229, 181, 201, 0.65);
+  background: linear-gradient(
+    135deg,
+    rgba(212, 180, 230, 0.24) 0%,
+    rgba(66, 39, 92, 0.8) 100%
+  );
+  box-shadow: 0 6px 18px rgba(212, 180, 230, 0.2);
+}
+
+.ed-source-btn.is-unavailable,
+.ed-source-btn:disabled {
+  opacity: 0.64;
+  cursor: not-allowed;
+  border-color: rgba(212, 180, 230, 0.22);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* Portaled Project Details Overlay above all section stacking contexts */
+.ed-project-overlay {
+  z-index: 999999;
+  overscroll-behavior: contain;
+}
+
+/* Modal Category Text */
+.ed-modal-category {
+  margin: 0 0 16px;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+/* =========================================================
+   TABLET & MOBILE RESPONSIVENESS
+========================================================= */
+
+@media (max-width: 900px) {
+  .ed-showcase {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .ed-plate--editorial-a,
+  .ed-plate--editorial-b,
+  .ed-plate--editorial-c,
+  .ed-plate--editorial-d,
+  .ed-plate:nth-child(n) {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .ed-showcase {
+    gap: 16px;
+  }
+
+  .ed-plate,
+  .ed-plate--editorial-a,
+  .ed-plate--editorial-b,
+  .ed-plate--editorial-c,
+  .ed-plate--editorial-d,
+  .ed-plate:nth-child(n) {
+    border-radius: 18px;
+  }
+
+  .ed-stage,
+  .ed-plate--editorial-b .ed-stage,
+  .ed-plate--editorial-c .ed-stage,
+  .ed-plate:nth-child(n) .ed-stage {
+    aspect-ratio: 16 / 8.5;
+    min-height: 140px;
+    max-height: 168px;
+    padding: 14px 16px;
+  }
+
+  .ed-stage-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+  }
+
+  .ed-body {
+    padding: 16px 16px 18px;
+  }
+
+  .ed-details-btn,
+  .ed-source-btn {
+    min-height: 40px;
+    padding: 8px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ed-plate,
+  .ed-plate-glow,
+  .ed-stage-artwork,
+  .ed-stage-icon,
+  .ed-details-btn,
+  .ed-source-btn {
+    transition: none;
+  }
+
+  .ed-plate:hover .ed-stage-artwork {
+    transform: none;
+  }
+}
