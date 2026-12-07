@@ -18,11 +18,23 @@ const getGreeting = () => {
   return "Hey night owl";
 };
 
-const welcomeMessage = {
-  id: "welcome",
-  role: "assistant",
-  content: `${getGreeting()} ✨ I'm Akira, Sneha's personal portfolio assistant. Ask me anything about her education, projects, skills or career interests! ♡`,
-};
+const WELCOME_GREETINGS = [
+  () =>
+    `${getGreeting()}! ✨ I'm Akira, Sneha's AI portfolio companion! Ready to explore her projects, skills, or journey together? What are we diving into today? 💜`,
+  () =>
+    `Hiii! 💜 Akira reporting for duty! Ask me anything about Sneha's projects, tech stack, certifications, or education — let's explore! ✨`,
+  () =>
+    `Heyyy! 🌸 I'm Akira, your guide to Sneha's portfolio! Curious about her AI, IoT, or full-stack builds? What's on your mind? ♡`,
+];
+
+function createWelcomeMessage(index = 0) {
+  const greetingBuilder = WELCOME_GREETINGS[index % WELCOME_GREETINGS.length];
+  return {
+    id: `welcome-${index}`,
+    role: "assistant",
+    content: greetingBuilder(),
+  };
+}
 
 const STREAM_IDLE_TIMEOUT_MS = 35000;
 
@@ -65,7 +77,7 @@ export default function Akira() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [isWaitingForFirstChunk, setIsWaitingForFirstChunk] = useState(false);
-  const [messages, setMessages] = useState([welcomeMessage]);
+  const [messages, setMessages] = useState(() => [createWelcomeMessage(0)]);
   const [isGreetingProminent, setIsGreetingProminent] = useState(true);
   const [isCompanionActive, setIsCompanionActive] = useState(false);
   const [isScrolling, setIsScrolling] = useState(false);
@@ -74,6 +86,7 @@ export default function Akira() {
   const isSendingRef = useRef(false);
   const abortControllerRef = useRef(null);
   const messageIdCounterRef = useRef(0);
+  const welcomeIndexRef = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -398,7 +411,8 @@ export default function Akira() {
   function clearChat() {
     if (isSendingRef.current || loading) return;
 
-    setMessages([welcomeMessage]);
+    welcomeIndexRef.current += 1;
+    setMessages([createWelcomeMessage(welcomeIndexRef.current)]);
     setInput("");
   }
 

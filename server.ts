@@ -50,7 +50,7 @@ function resolvePort(): number {
 const PORT = resolvePort();
 
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "20kb" }));
+app.use(express.json({ limit: "64kb" }));
 
 const chatLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -133,7 +133,7 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
       .slice(-12)
       .map((item) => ({
         role: item.role,
-        content: item.content.trim().slice(0, 1500),
+        content: item.content.trim().slice(0, 3500),
       }));
 
     res.on("close", () => {
