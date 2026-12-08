@@ -1,152 +1,51 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Activity,
+  ArrowDown,
   ArrowUpRight,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
+  FileText,
+  FlaskConical,
+  Globe,
   Shield,
   ShoppingBag,
   Sprout,
+  Workflow,
   X,
 } from "lucide-react";
+import { PROJECTS } from "../data/projects";
+import EcommerceLab from "./labs/EcommerceLab";
+import FallDetectionLab from "./labs/FallDetectionLab";
+import SmartHelmetLab from "./labs/SmartHelmetLab";
+import SmartIrrigationLab from "./labs/SmartIrrigationLab";
+import ProjectWorkflowSim from "./labs/ProjectWorkflowSim";
+import ProjectEngineeringNotes from "./labs/ProjectEngineeringNotes";
 import "./ProjectsShowcase.css";
 
-const PROJECTS = [
-  {
-    number: "01",
-    title: "E-Commerce Website",
-    role: "Full-Stack Developer",
-    duration: "September 2026 – Present",
-    category: "Full-Stack Web Development",
-    description:
-      "Designed and developed a responsive e-commerce website featuring product browsing, categories, filtering, product details and shopping cart functionality. Implemented interactive features and responsive layouts while developing and testing the application.",
-    overview:
-      "A responsive full-stack e-commerce web application built with React.js, Node.js, Express, and MongoDB to support structured product discovery, detailed product views, and a complete shopping cart flow.",
-    features: [
-      "Product browsing and categories",
-      "Product filtering",
-      "Product details view",
-      "Shopping cart functionality",
-      "Interactive features and responsive layouts",
-    ],
-    tech: ["React.js", "Node.js", "Express", "MongoDB"],
-    contribution:
-      "Designed and developed the full-stack e-commerce application, implemented interactive features and responsive layouts, and tested the application across core shopping workflows.",
-    icon: ShoppingBag,
-    visualLabel: "FULL-STACK WEB",
-    visualValue: "E-Commerce Store",
-    visualDetail: "Full-Stack Developer · Sep 2026 – Present",
-    accent: "lavender",
-    layout: "editorial-a",
-    artwork: "storefront",
-    githubUrl: null,
-  },
-  {
-    number: "02",
-    title: "AI-Enabled Contactless Elderly Fall Detection System",
-    role: "IoT & Machine Learning Developer",
-    duration: "August 2026 – Present",
-    category: "AI / IoT / Machine Learning",
-    description:
-      "Designed and developed a contactless fall detection system using ESP32-S3 and HLK-LD2450 mmWave radar to monitor elderly activities and detect potential falls in real time. Processed radar-based spatial and motion data, collected activity samples and developed a machine learning pipeline for activity classification and fall detection. Integrated a buzzer alert system with the ESP32-S3 to provide immediate notification upon fall detection.",
-    overview:
-      "A contactless elderly monitoring and real-time fall detection system built with ESP32-S3 and the HLK-LD2450 mmWave radar sensor, combining spatial motion sensing with a machine learning pipeline and immediate buzzer alerting.",
-    workflow: [
-      "HLK-LD2450 mmWave radar monitors elderly activities and captures spatial and motion data.",
-      "Radar-based spatial and motion readings are processed and collected as activity samples.",
-      "A Python machine learning pipeline classifies activities and detects potential falls in real time.",
-      "A buzzer alert system integrated with the ESP32-S3 delivers immediate notification upon fall detection.",
-    ],
-    features: [
-      "Contactless elderly activity monitoring",
-      "Real-time fall detection",
-      "Radar-based spatial and motion data processing",
-      "Machine learning pipeline for activity classification and fall detection",
-      "ESP32-S3 buzzer alert system for immediate notification",
-    ],
-    tech: [
-      "Python",
-      "Machine Learning",
-      "ESP32-S3",
-      "HLK-LD2450 mmWave Radar Sensor",
-    ],
-    contribution:
-      "Designed and developed the contactless fall detection system, processed radar-based spatial and motion data, collected activity samples, developed the machine learning pipeline, and integrated the ESP32-S3 buzzer alert system.",
-    icon: Activity,
-    visualLabel: "LIVE MONITORING",
-    visualValue: "Fall Detection",
-    visualDetail: "IoT & ML Developer · Aug 2026 – Present",
-    accent: "sage",
-    layout: "editorial-b",
-    artwork: "radar",
-    githubUrl: null,
-  },
-  {
-    number: "03",
-    title: "Smart Helmet 2.0 – Human-Tech Synergy",
-    role: "Innovation Lead",
-    duration: "November 2025 – December 2025",
-    category: "IoT / Smart Mobility",
-    description:
-      "Designed system architecture and integrated hardware and software, developing crash detection logic and ensuring IoT connectivity. Enhanced rider safety with faster emergency response, real-time monitoring and a compact, affordable prototype for smart cities and healthcare.",
-    overview:
-      "A human-tech synergy rider-safety prototype that integrates hardware and software with crash detection logic and IoT connectivity to enable faster emergency response and real-time monitoring.",
-    architecture:
-      "Designed the end-to-end system architecture integrating hardware and software components, crash detection logic, and IoT connectivity backed by Node.js and MongoDB.",
-    features: [
-      "Crash detection logic",
-      "Hardware and software integration",
-      "IoT connectivity and real-time monitoring",
-      "Faster emergency response support",
-      "Compact, affordable prototype for smart cities and healthcare",
-    ],
-    tech: ["Node.js", "MongoDB"],
-    contribution:
-      "Served as Innovation Lead — designed the system architecture, integrated hardware and software, developed crash detection logic, and ensured IoT connectivity.",
-    results:
-      "Enhanced rider safety with faster emergency response, real-time monitoring, and a compact, affordable prototype tailored for smart cities and healthcare.",
-    icon: Shield,
-    visualLabel: "SMART MOBILITY",
-    visualValue: "Smart Helmet 2.0",
-    visualDetail: "Innovation Lead · Nov 2025 – Dec 2025",
-    accent: "peach",
-    layout: "editorial-c",
-    artwork: "network",
-    githubUrl: null,
-  },
-  {
-    number: "04",
-    title: "Smart Auto Irrigation for Plants",
-    role: "Team Leader",
-    duration: "July 2025 – October 2025",
-    category: "IoT / Embedded Systems",
-    description:
-      "Developed automation logic in Embedded C++, integrating hardware and software components, and conducted thorough testing and debugging. Implemented an automated watering system based on soil data, achieving reduced water waste and minimized manual effort.",
-    overview:
-      "An automated plant watering system built with NodeMCU ESP8266, soil sensors, Embedded C++, and the Blynk App that uses soil data to automate irrigation efficiently.",
-    architecture:
-      "Integrated soil sensors and NodeMCU ESP8266 hardware with Embedded C++ automation logic and Blynk App connectivity, validated through thorough testing and debugging.",
-    features: [
-      "Automated watering driven by soil data",
-      "Embedded C++ automation logic",
-      "NodeMCU ESP8266 and soil sensor integration",
-      "Blynk App connectivity",
-    ],
-    tech: ["Embedded C++", "NodeMCU ESP8266", "Soil Sensors", "Blynk App"],
-    contribution:
-      "Served as Team Leader — developed automation logic in Embedded C++, integrated hardware and software components, and conducted thorough testing and debugging.",
-    results:
-      "Implemented an automated soil-data-based watering system that reduced water waste and minimized manual effort.",
-    icon: Sprout,
-    visualLabel: "EMBEDDED IOT",
-    visualValue: "Auto Irrigation",
-    visualDetail: "Team Leader · Jul 2025 – Oct 2025",
-    accent: "gold",
-    layout: "editorial-d",
-    artwork: "editorial",
-    githubUrl: null,
-  },
+const PROJECT_ICONS = {
+  "shopping-bag": ShoppingBag,
+  activity: Activity,
+  shield: Shield,
+  sprout: Sprout,
+};
+
+const PROJECT_LABS = {
+  "ecommerce-website": EcommerceLab,
+  "elderly-fall-detection": FallDetectionLab,
+  "smart-helmet": SmartHelmetLab,
+  "smart-auto-irrigation": SmartIrrigationLab,
+};
+
+const MODAL_TABS = [
+  { id: "details", label: "Overview", icon: FileText },
+  { id: "lab", label: "Interactive Lab", icon: FlaskConical },
+  { id: "workflow", label: "Workflow", icon: Workflow },
+  { id: "notes", label: "Engineering Notes", icon: BookOpen },
 ];
 
 function GitHubIcon({ size = 16 }) {
@@ -304,39 +203,83 @@ function ProjectArtwork({ type }) {
   );
 }
 
-function GitHubSourceAction({ githubUrl, title, stopPropagation = false }) {
-  if (!githubUrl) return null;
-
+function ProjectExternalLinks({ project, stopPropagation = false }) {
   const handleClick = (event) => {
     if (stopPropagation) {
       event.stopPropagation();
     }
   };
 
+  const hasAnyLink = Boolean(
+    project.githubUrl || project.liveUrl || project.docsUrl
+  );
+  if (!hasAnyLink) return null;
+
   return (
-    <a
-      href={githubUrl}
-      target="_blank"
-      rel="noreferrer"
-      className="ed-source-btn"
-      onClick={handleClick}
-      aria-label={`View source code for ${title} on GitHub`}
-    >
-      <GitHubIcon size={15} />
-      <span>View Source</span>
-      <ExternalLink size={13} aria-hidden="true" />
-    </a>
+    <>
+      {project.githubUrl && (
+        <a
+          href={project.githubUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="ed-source-btn"
+          onClick={handleClick}
+          aria-label={`View source code for ${project.title} on GitHub`}
+        >
+          <GitHubIcon size={15} />
+          <span>View Source</span>
+          <ExternalLink size={13} aria-hidden="true" />
+        </a>
+      )}
+
+      {project.liveUrl && (
+        <a
+          href={project.liveUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="ed-source-btn"
+          onClick={handleClick}
+          aria-label={`Open live demo for ${project.title}`}
+        >
+          <Globe size={15} aria-hidden="true" />
+          <span>Live Demo</span>
+          <ExternalLink size={13} aria-hidden="true" />
+        </a>
+      )}
+
+      {project.docsUrl && (
+        <a
+          href={project.docsUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="ed-source-btn"
+          onClick={handleClick}
+          aria-label={`Read documentation for ${project.title}`}
+        >
+          <FileText size={15} aria-hidden="true" />
+          <span>Documentation</span>
+          <ExternalLink size={13} aria-hidden="true" />
+        </a>
+      )}
+    </>
   );
 }
 
-function EditorialProjectPlate({ project, index, onSelect }) {
+function FeaturedProjectSlide({
+  project,
+  hasLab,
+  onSelect,
+  onOpenLab,
+  onOpenWorkflow,
+  shouldSuppressClick,
+}) {
   const shouldReduceMotion = useReducedMotion();
-  const articleRef = useRef(null);
-  const ProjectIcon = project.icon;
+  const cardRef = useRef(null);
+  const ProjectIcon = PROJECT_ICONS[project.iconKey] || Activity;
 
   const handlePointerMove = (event) => {
     if (shouldReduceMotion || event.pointerType !== "mouse") return;
-    const node = articleRef.current;
+    const node = cardRef.current;
     if (!node) return;
 
     const rect = node.getBoundingClientRect();
@@ -350,42 +293,50 @@ function EditorialProjectPlate({ project, index, onSelect }) {
   };
 
   const handlePointerLeave = () => {
-    const node = articleRef.current;
+    const node = cardRef.current;
     if (!node) return;
     node.style.setProperty("--px", "0");
     node.style.setProperty("--py", "0");
   };
 
-  const handleSelect = (event) => {
-    event.stopPropagation();
+  const handleOpenDetails = (event) => {
+    if (event) event.stopPropagation();
+    if (shouldSuppressClick()) return;
     onSelect(project);
   };
 
+  const handleOpenLab = (event) => {
+    if (event) event.stopPropagation();
+    if (shouldSuppressClick()) return;
+    if (onOpenLab) onOpenLab(project);
+  };
+
+  const handleOpenWorkflow = (event) => {
+    if (event) event.stopPropagation();
+    if (shouldSuppressClick()) return;
+    if (onOpenWorkflow) onOpenWorkflow(project);
+  };
+
+  const highlightFeatures = Array.isArray(project.features)
+    ? project.features.slice(0, 3)
+    : [];
+
   return (
-    <motion.article
-      ref={articleRef}
-      className={`ed-plate ed-plate--${project.layout} ed-accent--${project.accent} project-card`}
-      onClick={() => onSelect(project)}
+    <article
+      ref={cardRef}
+      className={`hproj-card ed-plate ed-accent--${project.accent}`}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 34 }}
-      whileInView={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.14 }}
-      transition={{
-        duration: 0.72,
-        delay: shouldReduceMotion ? 0 : Math.min(index * 0.08, 0.24),
-        ease: [0.22, 1, 0.36, 1],
-      }}
     >
       <div className="ed-plate-glow" aria-hidden="true" />
       <div className="ed-plate-rim" aria-hidden="true" />
 
-      {/* Prominent Visual Preview Stage */}
+      {/* Left: Cinematic Visual Preview Panel */}
       <button
         type="button"
-        className="ed-stage"
-        onClick={handleSelect}
-        aria-label={`View full details for ${project.title}`}
+        className="hproj-preview ed-stage"
+        onClick={handleOpenDetails}
+        aria-label={`Inspect case study for ${project.title}`}
       >
         <div className="ed-stage-artwork">
           {project.image ? (
@@ -393,6 +344,7 @@ function EditorialProjectPlate({ project, index, onSelect }) {
               src={project.image}
               alt={`${project.title} preview`}
               className="ed-stage-image"
+              referrerPolicy="no-referrer"
               loading="lazy"
             />
           ) : (
@@ -407,69 +359,103 @@ function EditorialProjectPlate({ project, index, onSelect }) {
           <span className="ed-stage-index">{project.number}</span>
         </div>
 
-        <div className="ed-stage-focal">
-          <span className="ed-stage-icon" aria-hidden="true">
-            <ProjectIcon size={22} strokeWidth={1.45} />
-          </span>
-          <div className="ed-stage-caption">
-            <p className="ed-stage-headline">{project.visualValue}</p>
-            <span className="ed-stage-detail">{project.visualDetail}</span>
+        <div className="hproj-preview-bottom">
+          <div className="ed-stage-focal">
+            <span className="ed-stage-icon" aria-hidden="true">
+              <ProjectIcon size={22} strokeWidth={1.5} />
+            </span>
+            <div className="ed-stage-caption">
+              <p className="ed-stage-headline">{project.visualValue}</p>
+              <span className="ed-stage-detail">{project.visualDetail}</span>
+            </div>
           </div>
+
+          <span className="hproj-preview-cue" aria-hidden="true">
+            <span>Inspect Project</span>
+            <ArrowUpRight size={14} />
+          </span>
         </div>
       </button>
 
-      {/* Editorial Narrative & Metadata Body */}
-      <div className="ed-body">
+      {/* Right: Project Introduction, Highlights & Actions */}
+      <div className="hproj-body">
         <div className="ed-meta-row">
           <span className="ed-meta-num">{project.number}</span>
           <span className="ed-meta-sep" aria-hidden="true">
             ·
           </span>
-          <span className="ed-meta-cat">{project.role}</span>
+          <span className="ed-meta-cat">{project.category}</span>
           <span className="ed-meta-sep" aria-hidden="true">
             ·
           </span>
           <span className="ed-meta-cat">{project.duration}</span>
         </div>
 
-        <h3 className="ed-title">
+        <h3 className="hproj-title">
           <button
             type="button"
             className="ed-title-trigger"
-            onClick={handleSelect}
+            onClick={handleOpenDetails}
           >
             {project.title}
           </button>
         </h3>
 
-        <p className="ed-description">{project.description}</p>
+        <p className="hproj-role-line">{project.role}</p>
 
-        {/* Compact Typographic Tech Stack */}
-        <ul className="ed-tech-list" aria-label="Technologies used">
+        <p className="hproj-description">{project.description}</p>
+
+        {highlightFeatures.length > 0 && (
+          <ul className="hproj-highlights" aria-label="Key project highlights">
+            {highlightFeatures.map((feature) => (
+              <li key={feature}>{feature}</li>
+            ))}
+          </ul>
+        )}
+
+        <ul className="ed-tech-list hproj-tech-list" aria-label="Technologies used">
           {project.tech.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
 
-        <div className="ed-actions">
+        <div className="ed-actions hproj-actions">
           <button
             type="button"
             className="ed-details-btn"
-            onClick={handleSelect}
+            onClick={handleOpenDetails}
             aria-label={`View full project details for ${project.title}`}
           >
             <span>View Details</span>
             <ArrowUpRight size={14} strokeWidth={2} aria-hidden="true" />
           </button>
 
-          <GitHubSourceAction
-            githubUrl={project.githubUrl}
-            title={project.title}
-            stopPropagation
-          />
+          {hasLab && (
+            <button
+              type="button"
+              className="ed-lab-btn"
+              onClick={handleOpenLab}
+              aria-label={`Open interactive lab for ${project.title}`}
+            >
+              <FlaskConical size={14} strokeWidth={1.9} aria-hidden="true" />
+              <span>Interactive Lab</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="ed-workflow-btn"
+            onClick={handleOpenWorkflow}
+            aria-label={`Open workflow simulation for ${project.title}`}
+          >
+            <Workflow size={14} strokeWidth={1.85} aria-hidden="true" />
+            <span>Workflow</span>
+          </button>
+
+          <ProjectExternalLinks project={project} stopPropagation />
         </div>
       </div>
-    </motion.article>
+    </article>
   );
 }
 
@@ -631,16 +617,13 @@ function buildModalSections(project) {
     });
   }
 
-  if (project.githubUrl) {
+  if (project.githubUrl || project.liveUrl || project.docsUrl) {
     sections.push({
       key: "source",
-      label: "SOURCE CODE",
+      label: "PROJECT LINKS",
       content: (
         <div className="modal-actions">
-          <GitHubSourceAction
-            githubUrl={project.githubUrl}
-            title={project.title}
-          />
+          <ProjectExternalLinks project={project} />
         </div>
       ),
     });
@@ -649,10 +632,204 @@ function buildModalSections(project) {
   return sections;
 }
 
+const SLIDE_VARIANTS = {
+  enter: ({ direction, reduced }) => ({
+    opacity: reduced ? 1 : 0,
+    x: reduced ? 0 : direction > 0 ? 52 : -52,
+  }),
+  center: {
+    opacity: 1,
+    x: 0,
+  },
+  exit: ({ direction, reduced }) => ({
+    opacity: reduced ? 1 : 0,
+    x: reduced ? 0 : direction > 0 ? -52 : 52,
+  }),
+};
+
 export default function ProjectsShowcase() {
   const shouldReduceMotion = useReducedMotion();
+  const [slideState, setSlideState] = useState({ index: 0, direction: 1 });
   const [selectedProject, setSelectedProject] = useState(null);
+  const [modalTab, setModalTab] = useState("details");
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
 
+  const showcaseRef = useRef(null);
+  const stageViewportRef = useRef(null);
+  const isSectionVisibleRef = useRef(false);
+  const wheelLockUntilRef = useRef(0);
+  const suppressClickUntilRef = useRef(0);
+
+  const touchStateRef = useRef({
+    active: false,
+    startX: 0,
+    startY: 0,
+    startTime: 0,
+    lastX: 0,
+    axis: null,
+  });
+
+  const mouseDragRef = useRef({
+    active: false,
+    pointerId: null,
+    startX: 0,
+    lastX: 0,
+    moved: false,
+  });
+
+  const totalProjects = PROJECTS.length;
+  const activeIndex = slideState.index;
+  const activeProject = PROJECTS[activeIndex];
+  const isFirst = activeIndex === 0;
+  const isLast = activeIndex === totalProjects - 1;
+
+  const goToIndex = useCallback(
+    (nextIndex) => {
+      const clamped = Math.max(0, Math.min(totalProjects - 1, nextIndex));
+      setSlideState((prev) => {
+        if (clamped === prev.index) return prev;
+        return {
+          index: clamped,
+          direction: clamped > prev.index ? 1 : -1,
+        };
+      });
+    },
+    [totalProjects]
+  );
+
+  const goNext = useCallback(() => {
+    setSlideState((prev) => {
+      if (prev.index >= totalProjects - 1) return prev;
+      return { index: prev.index + 1, direction: 1 };
+    });
+  }, [totalProjects]);
+
+  const goPrev = useCallback(() => {
+    setSlideState((prev) => {
+      if (prev.index <= 0) return prev;
+      return { index: prev.index - 1, direction: -1 };
+    });
+  }, []);
+
+  const shouldSuppressClick = useCallback(
+    () => Date.now() < suppressClickUntilRef.current,
+    []
+  );
+
+  const openProjectDetails = useCallback((project) => {
+    setModalTab("details");
+    setSelectedProject(project);
+  }, []);
+
+  const openProjectLab = useCallback((project) => {
+    setModalTab(PROJECT_LABS[project.id] ? "lab" : "details");
+    setSelectedProject(project);
+  }, []);
+
+  const openProjectWorkflow = useCallback((project) => {
+    setModalTab("workflow");
+    setSelectedProject(project);
+  }, []);
+
+  const closeProjectModal = useCallback(() => {
+    setSelectedProject(null);
+    setModalTab("details");
+  }, []);
+
+  // Track whether the Projects showcase is currently active in the viewport
+  useEffect(() => {
+    const node = showcaseRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        isSectionVisibleRef.current = Boolean(entry?.isIntersecting);
+      },
+      { threshold: 0.42 }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  // Keyboard ArrowLeft / ArrowRight when Projects is active or focused (never inside inputs or modals)
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      if (selectedProject) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+      const activeEl = document.activeElement;
+      const isEditable =
+        activeEl &&
+        (activeEl.tagName === "INPUT" ||
+          activeEl.tagName === "TEXTAREA" ||
+          activeEl.tagName === "SELECT" ||
+          activeEl.isContentEditable);
+      if (isEditable) return;
+
+      const isFocusInsideShowcase = Boolean(
+        showcaseRef.current &&
+          activeEl &&
+          showcaseRef.current.contains(activeEl)
+      );
+
+      if (!isFocusInsideShowcase && !isSectionVisibleRef.current) return;
+
+      event.preventDefault();
+      if (event.key === "ArrowRight") {
+        goNext();
+      } else {
+        goPrev();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedProject, goNext, goPrev]);
+
+  // Horizontal-only trackpad wheel gesture support (never intercepts vertical scrolling)
+  useEffect(() => {
+    const viewport = stageViewportRef.current;
+    if (!viewport) return undefined;
+
+    const handleWheel = (event) => {
+      if (selectedProject) return;
+
+      const absX = Math.abs(event.deltaX);
+      const absY = Math.abs(event.deltaY);
+
+      // Strictly horizontal intent only; leave all vertical scrolling native
+      if (absX <= absY * 1.5 || absX < 18) {
+        return;
+      }
+
+      const movingRight = event.deltaX > 0;
+      const canMove = movingRight ? !isLast : !isFirst;
+
+      if (!canMove) {
+        return;
+      }
+
+      event.preventDefault();
+
+      const now = Date.now();
+      if (now < wheelLockUntilRef.current) return;
+      wheelLockUntilRef.current = now + 520;
+
+      if (movingRight) {
+        goNext();
+      } else {
+        goPrev();
+      }
+    };
+
+    viewport.addEventListener("wheel", handleWheel, { passive: false });
+    return () => viewport.removeEventListener("wheel", handleWheel);
+  }, [selectedProject, isFirst, isLast, goNext, goPrev]);
+
+  // Lock body scroll and support Escape key while the case-study modal is open
   useEffect(() => {
     if (!selectedProject) return undefined;
 
@@ -663,7 +840,7 @@ export default function ProjectsShowcase() {
 
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
-        setSelectedProject(null);
+        closeProjectModal();
       }
     };
 
@@ -674,23 +851,347 @@ export default function ProjectsShowcase() {
       document.documentElement.style.overflow = previousHtmlOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [selectedProject]);
+  }, [selectedProject, closeProjectModal]);
+
+  // Mobile touch swipe (vertical scroll remains completely native)
+  const handleTouchStart = (event) => {
+    if (event.touches.length !== 1) return;
+    const touch = event.touches[0];
+    touchStateRef.current = {
+      active: true,
+      startX: touch.clientX,
+      startY: touch.clientY,
+      startTime: Date.now(),
+      lastX: touch.clientX,
+      axis: null,
+    };
+  };
+
+  const handleTouchMove = (event) => {
+    const state = touchStateRef.current;
+    if (!state.active || event.touches.length !== 1) return;
+
+    const touch = event.touches[0];
+    const dx = touch.clientX - state.startX;
+    const dy = touch.clientY - state.startY;
+    state.lastX = touch.clientX;
+
+    if (!state.axis) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 10) return;
+      state.axis = Math.abs(dx) > Math.abs(dy) * 1.25 ? "x" : "y";
+    }
+
+    if (state.axis !== "x") return;
+
+    const atEdge = (isFirst && dx > 0) || (isLast && dx < 0);
+    const damped = atEdge ? dx * 0.24 : Math.max(-110, Math.min(110, dx * 0.55));
+    setIsDragging(true);
+    setDragOffsetX(damped);
+  };
+
+  const handleTouchEnd = () => {
+    const state = touchStateRef.current;
+    if (!state.active) return;
+
+    const dx = state.lastX - state.startX;
+    const elapsed = Math.max(1, Date.now() - state.startTime);
+    const velocity = Math.abs(dx) / elapsed;
+
+    if (
+      state.axis === "x" &&
+      (Math.abs(dx) > 52 || (velocity > 0.35 && Math.abs(dx) > 26))
+    ) {
+      if (dx < 0) {
+        goNext();
+      } else {
+        goPrev();
+      }
+      suppressClickUntilRef.current = Date.now() + 260;
+    }
+
+    touchStateRef.current.active = false;
+    touchStateRef.current.axis = null;
+    setIsDragging(false);
+    setDragOffsetX(0);
+  };
+
+  // Desktop mouse drag support (does not interfere with button/link clicks)
+  const handlePointerDown = (event) => {
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    if (event.target.closest("button, a, input, textarea, select")) return;
+
+    mouseDragRef.current = {
+      active: true,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      lastX: event.clientX,
+      moved: false,
+    };
+
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // Ignore if pointer capture is unavailable
+    }
+  };
+
+  const handlePointerMove = (event) => {
+    const state = mouseDragRef.current;
+    if (!state.active || state.pointerId !== event.pointerId) return;
+
+    const dx = event.clientX - state.startX;
+    state.lastX = event.clientX;
+
+    if (!state.moved && Math.abs(dx) > 6) {
+      state.moved = true;
+      setIsDragging(true);
+    }
+
+    if (state.moved) {
+      const atEdge = (isFirst && dx > 0) || (isLast && dx < 0);
+      const damped = atEdge ? dx * 0.22 : Math.max(-120, Math.min(120, dx * 0.55));
+      setDragOffsetX(damped);
+    }
+  };
+
+  const finishMouseDrag = (event) => {
+    const state = mouseDragRef.current;
+    if (!state.active || state.pointerId !== event.pointerId) return;
+
+    const dx = state.lastX - state.startX;
+
+    if (state.moved) {
+      suppressClickUntilRef.current = Date.now() + 260;
+      if (Math.abs(dx) > 64) {
+        if (dx < 0) {
+          goNext();
+        } else {
+          goPrev();
+        }
+      }
+    }
+
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // Ignore release errors
+    }
+
+    mouseDragRef.current = {
+      active: false,
+      pointerId: null,
+      startX: 0,
+      lastX: 0,
+      moved: false,
+    };
+    setIsDragging(false);
+    setDragOffsetX(0);
+  };
 
   const modalSections = selectedProject
     ? buildModalSections(selectedProject)
     : [];
+  const ActiveLabComponent = selectedProject
+    ? PROJECT_LABS[selectedProject.id] || null
+    : null;
+  const isWideModalView = modalTab !== "details";
+
+  const handleModalTabKeyDown = (event, currentIndex) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const nextIdx =
+      event.key === "ArrowRight"
+        ? (currentIndex + 1) % MODAL_TABS.length
+        : (currentIndex - 1 + MODAL_TABS.length) % MODAL_TABS.length;
+    setModalTab(MODAL_TABS[nextIdx].id);
+  };
+
+  const formattedIndex = String(activeIndex + 1).padStart(2, "0");
+  const formattedTotal = String(totalProjects).padStart(2, "0");
 
   return (
     <>
-      <div className="ed-showcase">
-        {PROJECTS.map((project, index) => (
-          <EditorialProjectPlate
-            key={project.number}
-            project={project}
-            index={index}
-            onSelect={setSelectedProject}
-          />
-        ))}
+      <div
+        ref={showcaseRef}
+        className="hproj-showcase"
+        role="region"
+        aria-roledescription="carousel"
+        aria-label="Featured projects showcase"
+      >
+        {/* Top Bar: Counter + Horizontal Swipe Guidance + Arrow Controls */}
+        <div className="hproj-topbar">
+          <div className="hproj-counter-group">
+            <span className="hproj-counter" aria-live="polite" aria-atomic="true">
+              <span className="hproj-counter-current">{formattedIndex}</span>
+              <span className="hproj-counter-divider" aria-hidden="true">
+                /
+              </span>
+              <span className="hproj-counter-total">{formattedTotal}</span>
+            </span>
+            <span className="hproj-counter-sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="hproj-counter-label">{activeProject.category}</span>
+          </div>
+
+          <div className="hproj-controls">
+            <span className="hproj-gesture-hint" aria-hidden="true">
+              <span>Swipe, drag, or use</span>
+              <kbd>←</kbd>
+              <kbd>→</kbd>
+            </span>
+
+            <div className="hproj-arrow-group">
+              <button
+                type="button"
+                className="hproj-arrow-btn"
+                onClick={goPrev}
+                disabled={isFirst}
+                aria-label="Previous project"
+                title="Previous project"
+              >
+                <ChevronLeft size={19} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className="hproj-arrow-btn"
+                onClick={goNext}
+                disabled={isLast}
+                aria-label="Next project"
+                title="Next project"
+              >
+                <ChevronRight size={19} strokeWidth={1.8} aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Horizontal Interactive Stage */}
+        <div
+          ref={stageViewportRef}
+          className={`hproj-stage-viewport ${isDragging ? "is-dragging" : ""}`}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
+          onTouchCancel={handleTouchEnd}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishMouseDrag}
+          onPointerCancel={finishMouseDrag}
+        >
+          {/* Floating Side Arrow Controls on Desktop for Immediate Horizontal Affordance */}
+          <button
+            type="button"
+            className="hproj-side-arrow hproj-side-arrow--prev"
+            onClick={goPrev}
+            disabled={isFirst}
+            aria-label="Previous project"
+          >
+            <ChevronLeft size={20} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+
+          <div
+            className="hproj-drag-layer"
+            style={{
+              transform: dragOffsetX
+                ? `translate3d(${dragOffsetX.toFixed(1)}px, 0, 0)`
+                : undefined,
+            }}
+          >
+            <AnimatePresence
+              mode="wait"
+              initial={false}
+              custom={{
+                direction: slideState.direction,
+                reduced: Boolean(shouldReduceMotion),
+              }}
+            >
+              <motion.div
+                key={activeProject.id}
+                className="hproj-slide-frame"
+                custom={{
+                  direction: slideState.direction,
+                  reduced: Boolean(shouldReduceMotion),
+                }}
+                variants={SLIDE_VARIANTS}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{
+                  duration: shouldReduceMotion ? 0.01 : 0.36,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+              >
+                <FeaturedProjectSlide
+                  project={activeProject}
+                  hasLab={Boolean(PROJECT_LABS[activeProject.id])}
+                  onSelect={openProjectDetails}
+                  onOpenLab={openProjectLab}
+                  onOpenWorkflow={openProjectWorkflow}
+                  shouldSuppressClick={shouldSuppressClick}
+                />
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          <button
+            type="button"
+            className="hproj-side-arrow hproj-side-arrow--next"
+            onClick={goNext}
+            disabled={isLast}
+            aria-label="Next project"
+          >
+            <ChevronRight size={20} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Bottom Progress Indicators & Direct Project Jump Tabs */}
+        <div className="hproj-footer-bar">
+          <div
+            className="hproj-progress-rail"
+            role="tablist"
+            aria-label="Select project"
+          >
+            {PROJECTS.map((project, index) => {
+              const isActive = index === activeIndex;
+              return (
+                <button
+                  key={project.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`Project ${project.number}: ${project.title}`}
+                  className={`hproj-progress-item ${isActive ? "is-active" : ""}`}
+                  onClick={() => goToIndex(index)}
+                >
+                  <span className="hproj-progress-track" aria-hidden="true">
+                    <span className="hproj-progress-fill" />
+                  </span>
+                  <span className="hproj-progress-meta">
+                    <span className="hproj-progress-num">{project.number}</span>
+                    <span className="hproj-progress-name">
+                      {project.shortTitle}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className={`hproj-continue-row ${isLast ? "is-final-slide" : ""}`}>
+            <span className="hproj-continue-note">
+              {isLast
+                ? "Final project reached — continue scrolling for credentials"
+                : "Scroll vertically anytime to explore the rest of the portfolio"}
+            </span>
+            <a href="#certifications" className="hproj-continue-link">
+              <span>Continue to Certifications</span>
+              <ArrowDown size={14} aria-hidden="true" />
+            </a>
+          </div>
+        </div>
       </div>
 
       {/* PROJECT DETAILS MODAL (Portaled to document.body above all sections) */}
@@ -704,14 +1205,14 @@ export default function ProjectsShowcase() {
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: shouldReduceMotion ? 0.01 : 0.22 }}
-                onClick={() => setSelectedProject(null)}
+                onClick={closeProjectModal}
               >
                 <motion.div
                   key={selectedProject.number}
-                  className="project-modal project-case-study"
+                  className={`project-modal project-case-study ${isWideModalView ? "is-lab-view" : ""}`}
                   role="dialog"
                   aria-modal="true"
-                  aria-label={`${selectedProject.title} project details`}
+                  aria-label={`${selectedProject.title} project explorer`}
                   initial={
                     shouldReduceMotion ? { opacity: 0 } : { y: 28, opacity: 0 }
                   }
@@ -728,7 +1229,7 @@ export default function ProjectsShowcase() {
                   <button
                     type="button"
                     className="modal-close"
-                    onClick={() => setSelectedProject(null)}
+                    onClick={closeProjectModal}
                     aria-label="Close project details"
                   >
                     <X size={18} />
@@ -750,18 +1251,68 @@ export default function ProjectsShowcase() {
                       .join(" · ")}
                   </p>
 
-                  <p className="case-study-description">
-                    {selectedProject.description}
-                  </p>
+                  <div
+                    className="hproj-modal-tabs"
+                    role="tablist"
+                    aria-label={`${selectedProject.title} sections`}
+                  >
+                    {MODAL_TABS.map((tab, idx) => {
+                      const TabIcon = tab.icon;
+                      const isActive = modalTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          className={`hproj-modal-tab ${isActive ? "is-active" : ""}`}
+                          onClick={() => setModalTab(tab.id)}
+                          onKeyDown={(event) => handleModalTabKeyDown(event, idx)}
+                        >
+                          <TabIcon size={14} strokeWidth={1.8} aria-hidden="true" />
+                          <span>{tab.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                  {modalSections.map((section, idx) => (
-                    <div className="case-study-section" key={section.key}>
-                      <span className="case-study-label">
-                        {String(idx + 1).padStart(2, "0")} — {section.label}
-                      </span>
-                      {section.content}
+                  {modalTab === "lab" && ActiveLabComponent ? (
+                    <div className="hproj-modal-lab-panel" role="tabpanel">
+                      <ActiveLabComponent
+                        key={`${selectedProject.id}-lab`}
+                        project={selectedProject}
+                      />
                     </div>
-                  ))}
+                  ) : modalTab === "workflow" ? (
+                    <div className="hproj-modal-lab-panel" role="tabpanel">
+                      <ProjectWorkflowSim
+                        key={`${selectedProject.id}-workflow`}
+                        project={selectedProject}
+                      />
+                    </div>
+                  ) : modalTab === "notes" ? (
+                    <div className="hproj-modal-lab-panel" role="tabpanel">
+                      <ProjectEngineeringNotes
+                        key={`${selectedProject.id}-notes`}
+                        project={selectedProject}
+                      />
+                    </div>
+                  ) : (
+                    <div role="tabpanel">
+                      <p className="case-study-description">
+                        {selectedProject.description}
+                      </p>
+
+                      {modalSections.map((section, idx) => (
+                        <div className="case-study-section" key={section.key}>
+                          <span className="case-study-label">
+                            {String(idx + 1).padStart(2, "0")} — {section.label}
+                          </span>
+                          {section.content}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </motion.div>
               </motion.div>
             )}
